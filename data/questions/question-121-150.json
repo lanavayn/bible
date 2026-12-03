@@ -308,6 +308,118 @@
             }
           }
         ]
+      },
+      {
+        "id": "question-day-126",
+        "day": 126,
+        "topic_ru": "Отношение к неверующим",
+        "topic_en": "Treating Unbelievers",
+        "question_ru": "Как Библия учит относиться к неверующим людям?",
+        "question_en": "How Does the Bible Teach Us to Treat Unbelievers?",
+        "reference_ru": "Титу 3:2",
+        "reference_en": "Titus 3:2",
+        "text_ru": "Никого не злословить, быть не сварливыми, но тихими, и оказывать всякую кротость ко всем человекам.",
+        "text_en": "To speak evil of no one, not to be contentious, to be gentle, showing all humility toward all men.",
+        "verse_ref": {
+          "book": "Titus",
+          "chapter": 3,
+          "verse": "2"
+        },
+        "answer_ru": "Библия учит относиться ко всем с добротой и кротостью, не осуждая людей и оставляя суд Богу.",
+        "answer_en": "The Bible teaches us to treat everyone with kindness and gentleness, leaving judgment to God.",
+        "reflection_ru": "Будем делать добро всем людям, оставляя суд Богу.",
+        "reflection_en": "Let us do good to everyone, leaving judgment to God.",
+        "related": [
+          {
+            "reference_ru": "Галатам 6:10",
+            "reference_en": "Galatians 6:10",
+            "text_ru": "Итак, доколе есть время, будем делать добро всем, а наипаче своим по вере.",
+            "text_en": "So then, as we have opportunity, let’s do what is good toward all men, and especially toward those who are of the household of the faith.",
+            "verse_ref": {
+              "book": "Galatians",
+              "chapter": 6,
+              "verse": "10"
+            }
+          },
+          {
+            "reference_ru": "2 Тимофею 2:24–25",
+            "reference_en": "2 Timothy 2:24–25",
+            "text_ru": "Рабу же Господа не должно ссориться, но быть приветливым ко всем, учительным, незлобивым, с кротостью наставлять противников, не даст ли им Бог покаяния к познанию истины.",
+            "text_en": "The Lord’s servant must not quarrel, but be gentle toward all, able to teach, patient, in gentleness correcting those who oppose him. Perhaps God may give them repentance leading to a full knowledge of the truth.",
+            "verse_ref": {
+              "book": "2-Timothy",
+              "chapter": 2,
+              "verse": "24-25"
+            }
+          },
+          {
+            "reference_ru": "1 Коринфянам 5:12–13",
+            "reference_en": "1 Corinthians 5:12–13",
+            "text_ru": "Ибо что мне судить и внешних? Не внутренних ли вы судите? Внешних же судит Бог. Итак, извергните развращенного из среды вас.",
+            "text_en": "For what do I have to do with also judging those who are outside? Don’t you judge those who are within? But those who are outside, God judges. Put away the wicked man from among yourselves.",
+            "verse_ref": {
+              "book": "1-Corinthians",
+              "chapter": 5,
+              "verse": "12-13"
+            }
+          }
+        ]
+      },
+      {
+        "id": "question-day-127",
+        "day": 127,
+        "topic_ru": "Отношение к людям других религий",
+        "topic_en": "Treating People of Other Religions",
+        "question_ru": "Как Библия учит относиться к представителям других религий?",
+        "question_en": "How Does the Bible Teach Us to Treat People of Other Religions?",
+        "reference_ru": "Деяния 17:22–23",
+        "reference_en": "Acts 17:22–23",
+        "text_ru": "И, став Павел среди ареопага, сказал: Афиняне! по всему вижу я, что вы как бы особенно набожны. Ибо, проходя и осматривая ваши святыни, я нашел и жертвенник, на котором написано «неведомому Богу». Сего-то, Которого вы, не зная, чтите, я проповедую вам.",
+        "text_en": "Paul stood in the middle of the Areopagus and said, 'You men of Athens, I perceive that you are very religious in all things. For as I passed along and observed the objects of your worship, I also found an altar with this inscription: TO AN UNKNOWN GOD. What therefore you worship in ignorance, I announce to you.'",
+        "verse_ref": {
+          "book": "Acts",
+          "chapter": 17,
+          "verse": "22-23"
+        },
+        "answer_ru": "Уважая людей других религий, мы призваны оставаться верными Христу и делиться своей верой с кротостью.",
+        "answer_en": "While respecting people of other religions, we are called to remain faithful to Christ and share our faith with gentleness.",
+        "reflection_ru": "Уважение к человеку не означает согласия с его убеждениями.",
+        "reflection_en": "Respecting a person does not mean agreeing with their beliefs.",
+        "related": [
+          {
+            "reference_ru": "Матфея 7:12",
+            "reference_en": "Matthew 7:12",
+            "text_ru": "Итак во всем, как хотите, чтобы с вами поступали люди, так поступайте и вы с ними, ибо в этом закон и пророки.",
+            "text_en": "Therefore whatever you desire for men to do to you, you shall also do to them; for this is the law and the prophets.",
+            "verse_ref": {
+              "book": "Matthew",
+              "chapter": 7,
+              "verse": "12"
+            }
+          },
+          {
+            "reference_ru": "1 Петра 3:15",
+            "reference_en": "1 Peter 3:15",
+            "text_ru": "Господа Бога святите в сердцах ваших; будьте всегда готовы всякому, требующему у вас отчета в вашем уповании, дать ответ с кротостью и благоговением.",
+            "text_en": "But sanctify the Lord God in your hearts. Always be ready to give an answer to everyone who asks you a reason concerning the hope that is in you, with humility and fear.",
+            "verse_ref": {
+              "book": "1-Peter",
+              "chapter": 3,
+              "verse": "15"
+            }
+          },
+          {
+            "reference_ru": "Иоанна 4:23–24",
+            "reference_en": "John 4:23–24",
+            "text_ru": "Но настанет время и настало уже, когда истинные поклонники будут поклоняться Отцу в духе и истине, ибо таких поклонников Отец ищет Себе. Бог есть дух, и поклоняющиеся Ему должны поклоняться в духе и истине.",
+            "text_en": "But the hour comes, and now is, when the true worshipers will worship the Father in spirit and truth, for the Father seeks such to be his worshipers. God is spirit, and those who worship him must worship in spirit and truth.",
+            "verse_ref": {
+              "book": "John",
+              "chapter": 4,
+              "verse": "23-24"
+            }
+          }
+        ]
       }
     ]
   }

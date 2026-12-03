@@ -29,7 +29,7 @@
   "reserved": {
     "RESERVED_01": { "questionId": 119, "activeFrom": "2026-09-08" },
     "RESERVED_02": { "questionId": 120, "activeFrom": "2026-09-08" },
-    "RESERVED_03": { "questionId": null, "activeFrom": null },
+    "RESERVED_03": { "questionId": 127, "activeFrom": "2026-12-02" },
     "RESERVED_04": { "questionId": null, "activeFrom": null },
     "RESERVED_05": { "questionId": null, "activeFrom": null },
     "RESERVED_06": { "questionId": 121, "activeFrom": "2026-10-31" },
@@ -37,6 +37,6 @@
     "RESERVED_08": { "questionId": 123, "activeFrom": "2026-11-07" },
     "RESERVED_09": { "questionId": 124, "activeFrom": "2026-11-10" },
     "RESERVED_10": { "questionId": 125, "activeFrom": "2026-11-13" },
-    "RESERVED_11": { "questionId": null, "activeFrom": null }
+    "RESERVED_11": { "questionId": 126, "activeFrom": "2026-12-02" }
   }
 }
