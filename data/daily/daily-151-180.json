@@ -645,6 +645,56 @@
             }
           }
         ]
-      }
+      },
+      {
+        "id": "daily-2026-09-17",
+        "day": 166,
+        "topic": {
+        "ru": "Храни Божье Слово в сердце",
+        "en": "Keep God’s Word in Your Heart"
+        },
+        "reference_ru": "Псалом 39:9",
+        "reference_en": "Psalm 40:8",
+        "text_ru": "Я желаю исполнить волю Твою, Боже мой, и закон Твой у меня в сердце.",
+        "text_en": "I delight to do your will, my God. Yes, your law is within my heart.",
+        "verse_ref_lang": {
+        "ru": {
+        "book": "psalms",
+        "chapter": 39,
+        "verse": "9"
+        },
+        "en": {
+        "book": "psalms",
+        "chapter": 40,
+        "verse": "8"
+        }
+        },
+        "interpretation_ru": "Храни Божье Слово в сердце, и оно будет направлять твои мысли и поступки.",
+        "interpretation_en": "Keep God’s Word in your heart; it will guide your thoughts and actions.",
+        "related": [
+        {
+        "reference_ru": "Второзаконие 11:18–19",
+        "reference_en": "Deuteronomy 11:18–19",
+        "text_ru": "Положите сии слова Мои в сердце ваше и в душу вашу, и навяжите их в знак на руку вашу, и да будут они повязкою над глазами вашими; и учите им сыновей ваших, говоря о них, когда ты сидишь в доме твоем, и когда идешь дорогою, и когда ложишься, и когда встаешь.",
+        "text_en": "Therefore you shall lay up these my words in your heart and in your soul. You shall bind them for a sign on your hand, and they shall be for frontlets between your eyes. You shall teach them to your children, talking of them when you sit in your house, when you walk by the way, when you lie down, and when you rise up.",
+        "verse_ref": {
+        "book": "deuteronomy",
+        "chapter": 11,
+        "verse": "18-19"
+        }
+        },
+        {
+        "reference_ru": "Притчи 7:1–3",
+        "reference_en": "Proverbs 7:1–3",
+        "text_ru": "Сын мой! храни слова мои, и заповеди мои сокрой у себя. Храни заповеди мои, и будешь жив, и учение мое, как зеницу очей твоих. Навяжи их на персты твои, напиши их на скрижали сердца твоего.",
+        "text_en": "My son, keep my words. Lay up my commandments within you. Keep my commandments and live! Keep my teaching as the apple of your eye. Bind them on your fingers. Write them on the tablet of your heart.",
+        "verse_ref": {
+        "book": "proverbs",
+        "chapter": 7,
+        "verse": "1-3"
+        }
+        }
+        ]
+        }
     ]
   }
