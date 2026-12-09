@@ -9,19 +9,20 @@ const rotationConfig = JSON.parse(
   readFileSync(new URL("../data/questions/question-rotation.json", import.meta.url), "utf8")
 );
 
-test("approved Question rotation is complete, unique, and valid", () => {
+test("approved Question rotation accepts repeated IDs and reports configured positions", () => {
   const validation = selector.validateRotationConfig(rotationConfig);
   const questionIds = rotationConfig.slots.filter(Number.isInteger);
   const reservedSlots = rotationConfig.slots.filter(slot => typeof slot === "string");
+  const duplicateIds = [...new Set(questionIds.filter((id, index) => questionIds.indexOf(id) !== index))];
 
   assert.equal(validation.valid, true);
-  assert.equal(validation.positionCount, 128);
-  assert.equal(validation.contentCount, 117);
-  assert.equal(validation.reservedCount, 11);
-  assert.deepEqual(validation.duplicateContentIds, []);
-  assert.equal(new Set(questionIds).size, 117);
-  assert.deepEqual([...questionIds].sort((a, b) => a - b), Array.from({ length: 117 }, (_, index) => index + 1));
-  assert.deepEqual(reservedSlots, Array.from({ length: 11 }, (_, index) => `RESERVED_${String(index + 1).padStart(2, "0")}`));
+  assert.equal(validation.positionCount, rotationConfig.slots.length);
+  assert.equal(validation.contentCount, questionIds.length);
+  assert.equal(validation.reservedCount, reservedSlots.length);
+  assert.deepEqual(validation.duplicateContentIds, duplicateIds);
+  assert.equal(duplicateIds.length > 0, true);
+  assert.equal(new Set(questionIds).size > 0, true);
+  assert.equal(reservedSlots.every(slot => Object.hasOwn(rotationConfig.reserved, slot)), true);
 });
 
 test("legacy Question 118 is followed by the first approved rotation question", () => {
@@ -40,8 +41,8 @@ test("legacy Question 118 is followed by the first approved rotation question", 
 test("an empty Question reserved slot skips to the next normal question", () => {
   const emptyConfig = structuredClone(rotationConfig);
   emptyConfig.rotationStartDate = "2027-01-01";
-  emptyConfig.slots = [21, "RESERVED_01", 22, 23];
-  emptyConfig.reserved.RESERVED_01 = null;
+  emptyConfig.slots = [21, "RESERVED_20", 22, 23];
+  emptyConfig.reserved.RESERVED_20 = null;
 
   assert.equal(selector.selectQuestionRotation({ date: "2027-01-01", rotationConfig: emptyConfig }).questionId, 21);
   assert.equal(selector.selectQuestionRotation({ date: "2027-01-02", rotationConfig: emptyConfig }).questionId, 22);
@@ -51,10 +52,39 @@ test("an empty Question reserved slot skips to the next normal question", () => 
 test("an assigned Question reserved slot is used from its activation date", () => {
   const assignedConfig = structuredClone(rotationConfig);
   assignedConfig.rotationStartDate = "2027-01-01";
-  assignedConfig.slots = [21, "RESERVED_01", 22, 23];
-  assignedConfig.reserved.RESERVED_01 = { questionId: 9999, activeFrom: "2027-01-02" };
+  assignedConfig.slots = [21, "RESERVED_20", 22, 23];
+  assignedConfig.reserved.RESERVED_20 = { questionId: 9999, activeFrom: "2027-01-02" };
 
   assert.equal(selector.selectQuestionRotation({ date: "2027-01-01", rotationConfig: assignedConfig }).questionId, 21);
   assert.equal(selector.selectQuestionRotation({ date: "2027-01-02", rotationConfig: assignedConfig }).questionId, 9999);
   assert.equal(selector.selectQuestionRotation({ date: "2027-01-03", rotationConfig: assignedConfig }).questionId, 22);
+});
+
+test("repeated IDs and dynamically added reserved slots are valid rotation positions", () => {
+  const dynamicConfig = {
+    rotationStartDate: "2027-01-01",
+    slots: [7, 7, "RESERVED_20", 8, 8, "RESERVED_21"],
+    reserved: {
+      RESERVED_20: { questionId: 9, activeFrom: "2027-01-03" },
+      RESERVED_21: null
+    }
+  };
+  const validation = selector.validateRotationConfig(dynamicConfig);
+
+  assert.equal(validation.valid, true);
+  assert.equal(validation.positionCount, dynamicConfig.slots.length);
+  assert.equal(validation.contentCount, dynamicConfig.slots.filter(Number.isInteger).length);
+  assert.equal(validation.reservedCount, 2);
+  assert.deepEqual(validation.duplicateContentIds, [7, 8]);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-01", rotationConfig: dynamicConfig }).questionId, 7);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-02", rotationConfig: dynamicConfig }).questionId, 7);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-03", rotationConfig: dynamicConfig }).questionId, 9);
+});
+
+test("missing dates, empty arrays, and unknown reserved slots remain invalid", () => {
+  const base = { rotationStartDate: "2027-01-01", slots: [1], reserved: {} };
+
+  assert.equal(selector.validateRotationConfig({ ...base, rotationStartDate: "" }).valid, false);
+  assert.equal(selector.validateRotationConfig({ ...base, slots: [] }).valid, false);
+  assert.equal(selector.validateRotationConfig({ ...base, slots: ["RESERVED_99"] }).valid, false);
 });

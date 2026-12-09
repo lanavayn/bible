@@ -83,6 +83,28 @@
     return contentId;
   }
 
+  function getEasterSequenceContinuationIndex(slots, currentIndex, easterContentId) {
+    const easterId = Number(easterContentId);
+    if (easterContentId == null || !Number.isInteger(easterId) || !slots.length) return null;
+
+    const candidates = [];
+    for (let startIndex = 0; startIndex < slots.length; startIndex += 1) {
+      if (slots[startIndex] !== easterId) continue;
+      let sequenceLength = 1;
+      while (sequenceLength < slots.length
+        && slots[(startIndex + sequenceLength) % slots.length] === easterId + sequenceLength) {
+        sequenceLength += 1;
+      }
+      if (sequenceLength < 2) continue;
+
+      const distance = (currentIndex - startIndex + slots.length) % slots.length;
+      if (distance <= sequenceLength) candidates.push({ startIndex, distance, sequenceLength });
+    }
+
+    candidates.sort((a, b) => a.distance - b.distance || b.sequenceLength - a.sequenceLength);
+    return candidates.length ? (candidates[0].startIndex + 1) % slots.length : null;
+  }
+
   function validateRotationConfig(rotationConfig) {
     const slots = Array.isArray(rotationConfig?.slots) ? rotationConfig.slots : [];
     const reserved = rotationConfig?.reserved && typeof rotationConfig.reserved === "object"
@@ -96,7 +118,6 @@
     return {
       valid: Boolean(rotationConfig?.rotationStartDate)
         && slots.length > 0
-        && !duplicateContentIds.length
         && !invalidReservedSlots.length,
       positionCount: slots.length,
       contentCount: contentIds.length,
@@ -135,6 +156,19 @@
             rotationSlotIndex: null,
             skipReason: null
           };
+        }
+
+        const sequenceContinuation = getEasterSequenceContinuationIndex(slots, slotIndex, easterContentId);
+        if (sequenceContinuation !== null) {
+          slotIndex = sequenceContinuation;
+        } else {
+          const easterSlot = slots[slotIndex];
+          const scheduledContentId = Number.isInteger(easterSlot)
+            ? easterSlot
+            : getReservedContentId(easterSlot, cursorDateKey, rotationConfig);
+          if (scheduledContentId === Number(easterContentId)) {
+            slotIndex = (slotIndex + 1) % slots.length;
+          }
         }
 
         cursorDateKey = addDaysToDateKey(cursorDateKey, 1);

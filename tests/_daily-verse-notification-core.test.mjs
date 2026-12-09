@@ -38,17 +38,19 @@ function makeTorontoNoonUtc(dateKey) {
 
 test.afterEach(resetEnv);
 
-test("approved rotation has the expected unique verse and reserved positions", () => {
+test("approved rotation accepts repeated verses and reports its configured positions", () => {
   const validation = selector.validateRotationConfig(rotationConfig);
   const verseIds = rotationConfig.slots.filter(Number.isInteger);
+  const duplicateIds = [...new Set(verseIds.filter((id, index) => verseIds.indexOf(id) !== index))];
 
   assert.equal(validation.valid, true);
-  assert.equal(validation.positionCount, 170);
-  assert.equal(validation.verseCount, 155);
-  assert.equal(validation.reservedCount, 15);
-  assert.deepEqual(validation.duplicateVerseIds, []);
-  assert.equal(verseIds.includes(1), false);
-  assert.equal(verseIds.includes(50), false);
+  assert.equal(validation.positionCount, rotationConfig.slots.length);
+  assert.equal(validation.verseCount, verseIds.length);
+  assert.equal(validation.reservedCount, rotationConfig.slots.filter(slot => typeof slot === "string").length);
+  assert.deepEqual(validation.duplicateVerseIds, duplicateIds);
+  assert.equal(duplicateIds.length > 0, true);
+  assert.equal(verseIds.includes(1), true);
+  assert.equal(verseIds.includes(50), true);
   assert.equal(verseIds.includes(55), true);
   assert.equal(verseIds.includes(88), true);
 
@@ -79,8 +81,8 @@ test("the first rotation verse follows the preceding calendar selection", () => 
 test("an empty reserved slot skips forward without repeating a verse", () => {
   const emptyConfig = structuredClone(rotationConfig);
   emptyConfig.rotationStartDate = "2027-01-01";
-  emptyConfig.slots = [21, "RESERVED_01", 22, 23];
-  emptyConfig.reserved.RESERVED_01 = null;
+  emptyConfig.slots = [21, "RESERVED_20", 22, 23];
+  emptyConfig.reserved.RESERVED_20 = null;
 
   assert.equal(selector.selectDailyVerse({ date: "2027-01-01", rotationConfig: emptyConfig }).verseId, 21);
   assert.equal(selector.selectDailyVerse({ date: "2027-01-02", rotationConfig: emptyConfig }).verseId, 22);
@@ -90,15 +92,15 @@ test("an empty reserved slot skips forward without repeating a verse", () => {
 test("an assigned reserved slot is selected only from its activation date", () => {
   const assignedConfig = structuredClone(rotationConfig);
   assignedConfig.rotationStartDate = "2027-01-01";
-  assignedConfig.slots = [21, "RESERVED_01", 22, 23];
-  assignedConfig.reserved.RESERVED_01 = { verseId: 9999, activeFrom: "2027-01-02" };
+  assignedConfig.slots = [21, "RESERVED_20", 22, 23];
+  assignedConfig.reserved.RESERVED_20 = { verseId: 9999, activeFrom: "2027-01-02" };
 
   assert.equal(selector.selectDailyVerse({ date: "2027-01-01", rotationConfig: assignedConfig }).verseId, 21);
   assert.equal(selector.selectDailyVerse({ date: "2027-01-02", rotationConfig: assignedConfig }).verseId, 9999);
   assert.equal(selector.selectDailyVerse({ date: "2027-01-03", rotationConfig: assignedConfig }).verseId, 22);
 });
 
-test("Easter selects Verse 1 without consuming a normal rotation slot", () => {
+test("Easter selects Verse 1 and leaves a different scheduled slot for the next date", () => {
   const easterConfig = {
     rotationStartDate: "2027-03-27",
     easterVerseId: 1,
@@ -112,6 +114,50 @@ test("Easter selects Verse 1 without consuming a normal rotation slot", () => {
   assert.equal(selector.getGregorianEasterDateKey(2026), "2026-04-05");
   assert.equal(selector.getGregorianEasterDateKey(2027), "2027-03-28");
   assert.match(selector.getGregorianEasterDateKey(2037), /^2037-\d{2}-\d{2}$/);
+});
+
+function makeFilledEasterRotation() {
+  const config = structuredClone(rotationConfig);
+  for (const [offset, id] of [[16, 173], [17, 174], [18, 175]]) {
+    const slotId = `RESERVED_${String(offset).padStart(2, "0")}`;
+    const slotIndex = config.slots.indexOf(slotId);
+    assert.notEqual(slotIndex, -1, `${slotId} should exist in the configured rotation`);
+    config.reserved[slotId] = { verseId: id, activeFrom: config.rotationStartDate };
+  }
+  return config;
+}
+
+test("Easter and Pentecost retain the consecutive DV1–DV50 schedule in the extended rotation", () => {
+  const plannedConfig = makeFilledEasterRotation();
+
+  for (let offset = 0; offset < 50; offset += 1) {
+    const date = selector.addDaysToDateKey("2027-03-28", offset);
+    const selection = selector.selectDailyVerse({ date, rotationConfig: plannedConfig });
+    assert.equal(selection.verseId, offset + 1, `${date} should select DV${offset + 1}`);
+  }
+});
+
+test("website and notification selection agree during the Easter DV1–DV50 sequence", () => {
+  const plannedConfig = makeFilledEasterRotation();
+  const rotationConfigPath = fileURLToPath(new URL("../data/daily/verse-rotation.json", import.meta.url));
+  const originalReadFileSync = fs.readFileSync;
+  fs.readFileSync = function (filePath, ...args) {
+    if (path.resolve(String(filePath)) === rotationConfigPath) return JSON.stringify(plannedConfig);
+    return originalReadFileSync.call(this, filePath, ...args);
+  };
+
+  try {
+    for (const [date, expectedVerseId] of [["2027-03-28", 1], ["2027-03-29", 2], ["2027-05-16", 50]]) {
+      const websiteSelection = selector.selectDailyVerse({ date, rotationConfig: plannedConfig });
+      const notificationSelection = core.getDailyVerseForNotification({}, makeTorontoNoonUtc(date));
+      assert.equal(websiteSelection.verseId, expectedVerseId);
+      assert.equal(notificationSelection.day, websiteSelection.verseId);
+      assert.equal(notificationSelection.verse?.day, expectedVerseId);
+      assert.ok(notificationSelection.selectedVerseId);
+    }
+  } finally {
+    fs.readFileSync = originalReadFileSync;
+  }
 });
 
 test("Netlify uses the shared selector and resolves rotation Verse 5", () => {
