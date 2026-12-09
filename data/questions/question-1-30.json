@@ -630,6 +630,7 @@
         ]
       },
       {
+        "id": "question-day-15",
         "day": 15,
         "topic_ru": "Войны и мир",
         "topic_en": "Wars and Peace",
@@ -682,6 +683,7 @@
         ]
       },
       {
+        "id": "question-day-16",
         "day": 16,
         "topic_ru": "Боль и испытания",
         "topic_en": "Pain and Trials",
@@ -741,6 +743,7 @@
         ]
       },
       {
+        "id": "question-day-17",
         "day": 17,
         "topic_ru": "Боль и утешение",
         "topic_en": "Pain and Comfort",
@@ -790,6 +793,7 @@
         ]
       },
       {
+        "id": "question-day-18",
         "day": 18,
         "topic_ru": "Смерть и вечная жизнь",
         "topic_en": "Death and Eternal Life",
@@ -851,6 +855,7 @@
         ]
       },
       {
+        "id": "question-day-19",
         "day": 19,
         "topic_ru": "Болезнь и исцеление",
         "topic_en": "Sickness and Healing",
@@ -910,6 +915,7 @@
         ]
       },
       {
+        "id": "question-day-20",
         "day": 20,
         "topic_ru": "Отношение к людям",
         "topic_en": "Treating Others",
@@ -972,6 +978,7 @@
         ]
       },
       {
+        "id": "question-day-21",
         "day": 21,
         "topic_ru": "Прощение",
         "topic_en": "Forgiveness",
@@ -1034,6 +1041,7 @@
         ]
       },
       {
+        "id": "question-day-22",
         "day": 22,
         "topic_ru": "Слова и речь",
         "topic_en": "Words and Speech",
@@ -1096,6 +1104,7 @@
         ]
       },
       {
+        "id": "question-day-23",
         "day": 23,
         "topic_ru": "Страх",
         "topic_en": "Fear",

@@ -2,8 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
+const fs = require("node:fs");
+const path = require("node:path");
 const selector = require("../js/daily-verse-selector.js");
 const core = require("../netlify/functions/_daily-verse-notification-core.js");
 const rotationConfig = JSON.parse(
@@ -40,14 +43,14 @@ test("approved rotation has the expected unique verse and reserved positions", (
   const verseIds = rotationConfig.slots.filter(Number.isInteger);
 
   assert.equal(validation.valid, true);
-  assert.equal(validation.positionCount, 165);
-  assert.equal(validation.verseCount, 150);
+  assert.equal(validation.positionCount, 170);
+  assert.equal(validation.verseCount, 155);
   assert.equal(validation.reservedCount, 15);
   assert.deepEqual(validation.duplicateVerseIds, []);
   assert.equal(verseIds.includes(1), false);
   assert.equal(verseIds.includes(50), false);
-  assert.equal(verseIds.includes(55), false);
-  assert.equal(verseIds.includes(88), false);
+  assert.equal(verseIds.includes(55), true);
+  assert.equal(verseIds.includes(88), true);
 
   for (const verseId of [150, 151, 152, 153, 154]) {
     assert.equal(verseIds.includes(verseId), true);
@@ -74,17 +77,25 @@ test("the first rotation verse follows the preceding calendar selection", () => 
 });
 
 test("an empty reserved slot skips forward without repeating a verse", () => {
-  assert.equal(selector.selectDailyVerse({ date: "2026-09-16", rotationConfig }).verseId, 56);
-  assert.equal(selector.selectDailyVerse({ date: "2026-09-17", rotationConfig }).verseId, 144);
+  const emptyConfig = structuredClone(rotationConfig);
+  emptyConfig.rotationStartDate = "2027-01-01";
+  emptyConfig.slots = [21, "RESERVED_01", 22, 23];
+  emptyConfig.reserved.RESERVED_01 = null;
+
+  assert.equal(selector.selectDailyVerse({ date: "2027-01-01", rotationConfig: emptyConfig }).verseId, 21);
+  assert.equal(selector.selectDailyVerse({ date: "2027-01-02", rotationConfig: emptyConfig }).verseId, 22);
+  assert.equal(selector.selectDailyVerse({ date: "2027-01-03", rotationConfig: emptyConfig }).verseId, 23);
 });
 
 test("an assigned reserved slot is selected only from its activation date", () => {
   const assignedConfig = structuredClone(rotationConfig);
-  assignedConfig.reserved.RESERVED_01 = { verseId: 155, activeFrom: "2026-09-16" };
+  assignedConfig.rotationStartDate = "2027-01-01";
+  assignedConfig.slots = [21, "RESERVED_01", 22, 23];
+  assignedConfig.reserved.RESERVED_01 = { verseId: 9999, activeFrom: "2027-01-02" };
 
-  assert.equal(selector.selectDailyVerse({ date: "2026-09-15", rotationConfig: assignedConfig }).verseId, 99);
-  assert.equal(selector.selectDailyVerse({ date: "2026-09-16", rotationConfig: assignedConfig }).verseId, 155);
-  assert.equal(selector.selectDailyVerse({ date: "2026-09-17", rotationConfig: assignedConfig }).verseId, 56);
+  assert.equal(selector.selectDailyVerse({ date: "2027-01-01", rotationConfig: assignedConfig }).verseId, 21);
+  assert.equal(selector.selectDailyVerse({ date: "2027-01-02", rotationConfig: assignedConfig }).verseId, 9999);
+  assert.equal(selector.selectDailyVerse({ date: "2027-01-03", rotationConfig: assignedConfig }).verseId, 22);
 });
 
 test("Easter selects Verse 1 without consuming a normal rotation slot", () => {
@@ -112,9 +123,46 @@ test("Netlify uses the shared selector and resolves rotation Verse 5", () => {
   assert.equal(selection.skipReason, null);
 });
 
-test("a missing future verse remains an explicit notification skip", () => {
-  const selection = core.getDailyVerseSelectionById(155);
+test("a verse missing from its controlled data fixture remains an explicit notification skip", () => {
+  const dailyFileNames = [
+    "daily-1-30.json",
+    "daily-31-60.json",
+    "daily-61-90.json",
+    "daily-91-120.json",
+    "daily-121-150.json",
+    "daily-151-180.json"
+  ];
+  const fixtureRecords = dailyFileNames.flatMap(fileName => {
+    const filePath = fileURLToPath(new URL(`../data/daily/${fileName}`, import.meta.url));
+    const data = JSON.parse(readFileSync(filePath, "utf8"));
+    return (Array.isArray(data?.verses) ? data.verses : []).map(verse => ({ filePath, verse }));
+  });
+  const fixtureRecord = fixtureRecords.find(({ verse }) => Number.isInteger(Number(verse.day)));
+  assert.ok(fixtureRecord, "the controlled fixture needs an existing verse record to remove");
 
+  const originalReadFileSync = fs.readFileSync;
+  let controlledFileWasRead = false;
+  fs.readFileSync = function (filePath, ...args) {
+    if (path.resolve(String(filePath)) === fixtureRecord.filePath) {
+      controlledFileWasRead = true;
+      const data = JSON.parse(originalReadFileSync.call(this, filePath, ...args));
+      const originalCount = data.verses.length;
+      data.verses = data.verses.filter(verse => Number(verse.day) !== Number(fixtureRecord.verse.day));
+      assert.equal(data.verses.length, originalCount - 1, "the fixture record should be removed exactly once");
+      return JSON.stringify(data);
+    }
+
+    return originalReadFileSync.call(this, filePath, ...args);
+  };
+
+  let selection;
+  try {
+    selection = core.getDailyVerseSelectionById(fixtureRecord.verse.day);
+  } finally {
+    fs.readFileSync = originalReadFileSync;
+  }
+
+  assert.equal(controlledFileWasRead, true);
   assert.equal(selection.verse, null);
   assert.equal(selection.skipReason, "rotation-verse-content-not-found");
 });

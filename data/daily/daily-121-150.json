@@ -1,6 +1,49 @@
 {
   "verses": [
     {
+      "id": "daily-2026-08-03",
+      "day": 121,
+      "topic": {
+        "ru": "Вечная радость без слёз и смерти",
+        "en": "Eternal Joy Without Tears and Death"
+      },
+      "reference_ru": "Исаия 35:10",
+      "reference_en": "Isaiah 35:10",
+      "text_ru": "И возвратятся избавленные Господом, придут на Сион с радостным восклицанием; и радость вечная будет над головою их; они найдут радость и веселие, а печаль и воздыхание удалятся.",
+      "text_en": "The Lord’s ransomed ones will return, and come with singing to Zion; and everlasting joy will be on their heads. They will obtain gladness and joy, and sorrow and sighing will flee away.",
+      "verse_ref": {
+        "book": "isaiah",
+        "chapter": 35,
+        "verse": "10"
+      },
+      "interpretation_ru": "Господь обещает Своему народу вечную радость, в которой больше не будет печали и страданий.",
+      "interpretation_en": "The Lord promises His people eternal joy, where sorrow and suffering will be no more.",
+      "related": [
+        {
+          "reference_ru": "Исаия 25:8",
+          "reference_en": "Isaiah 25:8",
+          "text_ru": "Поглощена будет смерть навеки, и отрет Господь Бог слезы со всех лиц.",
+          "text_en": "He has swallowed up death forever! The Lord God will wipe away tears from off all faces.",
+          "verse_ref": {
+            "book": "isaiah",
+            "chapter": 25,
+            "verse": "8"
+          }
+        },
+        {
+          "reference_ru": "Откровение 7:17",
+          "reference_en": "Revelation 7:17",
+          "text_ru": "Ибо Агнец, Который среди престола, будет пасти их и водить их на живые источники вод; и отрет Бог всякую слезу с очей их.",
+          "text_en": "For the Lamb who is in the middle of the throne shepherds them and leads them to springs of life-giving waters. And God will wipe away every tear from their eyes.",
+          "verse_ref": {
+            "book": "revelation",
+            "chapter": 7,
+            "verse": "17"
+          }
+        }
+      ]
+    },
+    {
       "id": "daily-2026-08-04",
       "day": 122,
       "topic": {

@@ -420,6 +420,51 @@
             }
           }
         ]
+      },
+      {
+        "id": "question-day-128",
+        "day": 128,
+        "topic_ru": "Молитва",
+        "topic_en": "Prayer",
+        "question_ru": "Как Иисус учит нас молиться?",
+        "question_en": "How Does Jesus Teach Us to Pray?",
+        "reference_ru": "Матфея 6:9–13",
+        "reference_en": "Matthew 6:9–13",
+        "text_ru": "Молитесь же так: Отче наш, сущий на небесах! да святится имя Твоё; да приидет Царствие Твоё; да будет воля Твоя и на земле, как на небе; хлеб наш насущный дай нам на сей день; и прости нам долги наши, как и мы прощаем должникам нашим; и не введи нас в искушение, но избавь нас от лукавого. Ибо Твоё есть Царство и сила и слава во веки. Аминь.",
+        "text_en": "Pray like this: Our Father in heaven, may your name be kept holy. Let your Kingdom come. Let your will be done on earth as it is in heaven. Give us today our daily bread. Forgive us our debts, as we also forgive our debtors. Bring us not into temptation, but deliver us from the evil one. For yours is the Kingdom, the power, and the glory forever. Amen.",
+        "verse_ref": {
+          "book": "Matthew",
+          "chapter": 6,
+          "verse": "9-13"
+        },
+        "answer_ru": "Иисус учит нас молиться с открытым сердцем, доверяя Небесному Отцу и Его воле.",
+        "answer_en": "Jesus teaches us to pray with an open heart, trusting our Heavenly Father and His will.",
+        "reflection_ru": "Молитва — это искреннее обращение к Богу с доверием, смирением и открытым сердцем.",
+        "reflection_en": "Prayer is sincerely turning to God with trust, humility, and an open heart.",
+        "related": [
+          {
+            "reference_ru": "Матфея 6:7–8",
+            "reference_en": "Matthew 6:7–8",
+            "text_ru": "А молясь, не говорите лишнего, как язычники, ибо они думают, что в многословии своём будут услышаны; не уподобляйтесь им, ибо знает Отец ваш, в чём вы имеете нужду, прежде вашего прошения у Него.",
+            "text_en": "In praying, don’t use vain repetitions, as the Gentiles do; for they think that they will be heard for their much speaking. Therefore don’t be like them, for your Father knows what things you need before you ask him.",
+            "verse_ref": {
+              "book": "Matthew",
+              "chapter": 6,
+              "verse": "7-8"
+            }
+          },
+          {
+            "reference_ru": "Марка 11:25",
+            "reference_en": "Mark 11:25",
+            "text_ru": "И когда стоите на молитве, прощайте, если что имеете на кого, дабы и Отец ваш Небесный простил вам согрешения ваши.",
+            "text_en": "Whenever you stand praying, forgive, if you have anything against anyone; so that your Father, who is in heaven, may also forgive you your transgressions.",
+            "verse_ref": {
+              "book": "Mark",
+              "chapter": 11,
+              "verse": "25"
+            }
+          }
+        ]
       }
     ]
   }

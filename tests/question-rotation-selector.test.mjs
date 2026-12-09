@@ -38,15 +38,23 @@ test("legacy Question 118 is followed by the first approved rotation question", 
 });
 
 test("an empty Question reserved slot skips to the next normal question", () => {
-  assert.equal(selector.selectQuestionRotation({ date: "2026-09-15", rotationConfig }).questionId, 41);
-  assert.equal(selector.selectQuestionRotation({ date: "2026-09-16", rotationConfig }).questionId, 106);
+  const emptyConfig = structuredClone(rotationConfig);
+  emptyConfig.rotationStartDate = "2027-01-01";
+  emptyConfig.slots = [21, "RESERVED_01", 22, 23];
+  emptyConfig.reserved.RESERVED_01 = null;
+
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-01", rotationConfig: emptyConfig }).questionId, 21);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-02", rotationConfig: emptyConfig }).questionId, 22);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-03", rotationConfig: emptyConfig }).questionId, 23);
 });
 
 test("an assigned Question reserved slot is used from its activation date", () => {
   const assignedConfig = structuredClone(rotationConfig);
-  assignedConfig.reserved.RESERVED_01 = { questionId: 118, activeFrom: "2026-09-15" };
+  assignedConfig.rotationStartDate = "2027-01-01";
+  assignedConfig.slots = [21, "RESERVED_01", 22, 23];
+  assignedConfig.reserved.RESERVED_01 = { questionId: 9999, activeFrom: "2027-01-02" };
 
-  assert.equal(selector.selectQuestionRotation({ date: "2026-09-14", rotationConfig: assignedConfig }).questionId, 17);
-  assert.equal(selector.selectQuestionRotation({ date: "2026-09-15", rotationConfig: assignedConfig }).questionId, 118);
-  assert.equal(selector.selectQuestionRotation({ date: "2026-09-16", rotationConfig: assignedConfig }).questionId, 41);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-01", rotationConfig: assignedConfig }).questionId, 21);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-02", rotationConfig: assignedConfig }).questionId, 9999);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-03", rotationConfig: assignedConfig }).questionId, 22);
 });
