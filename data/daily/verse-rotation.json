@@ -38,8 +38,8 @@
     "RESERVED_01": { "verseId": 155, "activeFrom": "2026-09-08" },
     "RESERVED_02": { "verseId": 156, "activeFrom": "2026-09-17" },
     "RESERVED_03": { "verseId": 157, "activeFrom": "2026-09-23" },
-    "RESERVED_04": { "verseId": null, "activeFrom": null },
-    "RESERVED_05": { "verseId": null, "activeFrom": null },
+    "RESERVED_04": { "verseId": 168, "activeFrom": "2026-12-08" },
+    "RESERVED_05": { "verseId": 169, "activeFrom": "2026-12-08" },
     "RESERVED_06": { "verseId": 158, "activeFrom": "2026-10-30" },
     "RESERVED_07": { "verseId": 159, "activeFrom": "2026-10-30" },
     "RESERVED_08": { "verseId": 160, "activeFrom": "2026-11-04" },
@@ -49,6 +49,6 @@
     "RESERVED_12": { "verseId": 164, "activeFrom": "2026-11-06" },
     "RESERVED_13": { "verseId": 165, "activeFrom": "2026-11-06" },
     "RESERVED_14": { "verseId": 166, "activeFrom": "2026-12-08" },
-    "RESERVED_15": { "verseId": null, "activeFrom": null }
+    "RESERVED_15": { "verseId": 167, "activeFrom": "2026-12-08" }
   }
 }

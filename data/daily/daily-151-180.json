@@ -695,6 +695,135 @@
         }
         }
         ]
+        },
+        {
+          "id": "daily-2026-09-18",
+          "day": 167,
+          "topic": {
+            "ru": "Мудрость в сбережениях",
+            "en": "Wisdom in Saving"
+          },
+          "reference_ru": "Притчи 21:20",
+          "reference_en": "Proverbs 21:20",
+          "text_ru": "Вожделенное сокровище и тук — в жилище мудрого; а глупый человек расточает их.",
+          "text_en": "There is precious treasure and oil in the dwelling of the wise; but a foolish man swallows it up.",
+          "verse_ref": {
+            "book": "proverbs",
+            "chapter": 21,
+            "verse": "20"
+          },
+          "interpretation_ru": "Мудрость проявляется в бережном отношении к тому, что имеешь, не растрачивая его бездумно.",
+          "interpretation_en": "Wisdom is shown in using what you have wisely rather than wasting it.",
+          "related": [
+            {
+              "reference_ru": "Притчи 13:11",
+              "reference_en": "Proverbs 13:11",
+              "text_ru": "Богатство от суетности истощается, а собирающий трудами умножает его.",
+              "text_en": "Wealth gained dishonestly dwindles away, but he who gathers by hand makes it grow.",
+              "verse_ref": {
+                "book": "proverbs",
+                "chapter": 13,
+                "verse": "11"
+              }
+            },
+            {
+              "reference_ru": "Притчи 6:6-8",
+              "reference_en": "Proverbs 6:6-8",
+              "text_ru": "Пойди к муравью, ленивец, посмотри на действия его, и будь мудрым. Нет у него ни начальника, ни приставника, ни повелителя; но он заготовляет летом хлеб свой, собирает во время жатвы пищу свою.",
+              "text_en": "Go to the ant, you sluggard. Consider her ways, and be wise; which having no chief, overseer, or ruler, provides her bread in the summer, and gathers her food in the harvest.",
+              "verse_ref": {
+                "book": "proverbs",
+                "chapter": 6,
+                "verse": "6-8"
+              }
+            }
+          ]
+        },
+        {
+          "id": "daily-2026-09-19",
+          "day": 168,
+          "topic": {
+            "ru": "Мудрое планирование",
+            "en": "Wise Planning"
+          },
+          "reference_ru": "Притчи 21:5",
+          "reference_en": "Proverbs 21:5",
+          "text_ru": "Помышления прилежного стремятся к изобилию, а всякий торопливый терпит лишение.",
+          "text_en": "The plans of the diligent surely lead to profit; and everyone who is hasty surely rushes to poverty.",
+          "verse_ref": {
+            "book": "proverbs",
+            "chapter": 21,
+            "verse": "5"
+          },
+          "interpretation_ru": "Иисус учит взвешивать цену ученичества и беречь доверенное.",
+          "interpretation_en": "Jesus teaches us to count the cost of discipleship and care for what is entrusted to us.",
+          "related": [
+            {
+              "reference_ru": "Притчи 27:23-24",
+              "reference_en": "Proverbs 27:23-24",
+              "text_ru": "Хорошо наблюдай за скотом твоим, имей попечение о стадах; потому что богатство не навек, да и власть разве из рода в род?",
+              "text_en": "Know well the state of your flocks, and pay attention to your herds, for riches are not forever, nor does the crown endure to all generations.",
+              "verse_ref": {
+                "book": "proverbs",
+                "chapter": 27,
+                "verse": "23-24"
+              }
+            },
+            {
+              "reference_ru": "Луки 14:28",
+              "reference_en": "Luke 14:28",
+              "text_ru": "Ибо кто из вас, желая построить башню, не сядет прежде и не вычислит издержек, имеет ли он, что нужно для совершения ее?",
+              "text_en": "For which of you, desiring to build a tower, doesn’t first sit down and count the cost, to see if he has enough to complete it?",
+              "verse_ref": {
+                "book": "luke",
+                "chapter": 14,
+                "verse": "28"
+              }
+            }
+          ]
+        },
+        {
+          "id": "daily-2026-09-20",
+          "day": 169,
+          "topic": {
+            "ru": "Богатство и упование на Бога",
+            "en": "Wealth and Trust in God"
+          },
+          "reference_ru": "1 Тимофею 6:17",
+          "reference_en": "1 Timothy 6:17",
+          "text_ru": "Богатых в настоящем веке увещевай, чтобы они не высоко думали о себе и уповали не на богатство неверное, но на Бога живого, дающего нам всё обильно для наслаждения.",
+          "text_en": "Charge those who are rich in this present world that they not be arrogant, nor have their hope set on the uncertainty of riches, but on the living God, who richly provides us with everything to enjoy.",
+          "verse_ref": {
+            "book": "1-timothy",
+            "chapter": 6,
+            "verse": "17"
+          },
+          "interpretation_ru": "Уповай на Бога, а не на богатство. Ценность жизни человека не определяется его имуществом.",
+          "interpretation_en": "Put your hope in God, not in wealth. The value of a person’s life is not determined by their possessions.",
+          "related": [
+            {
+              "reference_ru": "Притчи 11:28",
+              "reference_en": "Proverbs 11:28",
+              "text_ru": "Надеющийся на богатство свое упадет; а праведники, как лист, будут зеленеть.",
+              "text_en": "He who trusts in his riches will fall, but the righteous shall flourish as the green leaf.",
+              "verse_ref": {
+                "book": "proverbs",
+                "chapter": 11,
+                "verse": "28"
+              }
+            },
+            {
+              "reference_ru": "Луки 12:15",
+              "reference_en": "Luke 12:15",
+              "text_ru": "При этом сказал им: смотрите, берегитесь любостяжания, ибо жизнь человека не зависит от изобилия его имения.",
+              "text_en": "He said to them, “Beware! Keep yourselves from covetousness, for a man’s life doesn’t consist of the abundance of the things which he possesses.”",
+              "verse_ref": {
+                "book": "luke",
+                "chapter": 12,
+                "verse": "15"
+              }
+            }
+          ]
         }
     ]
   }

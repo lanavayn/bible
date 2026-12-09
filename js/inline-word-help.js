@@ -98,6 +98,102 @@ function getVerseSpecificDefinitions(lang, verseRef) {
     ];
   }
 
+  if (isVerseReference(verseRef, "deuteronomy", 11, "18-19")) {
+    if (lang === "ru") {
+      return [];
+    }
+
+    return [
+      {
+        label: "More about the phrase “these my words”",
+        closeLabel: "Close",
+        text: "“These my words” refers to God’s instructions in the preceding verses: to love the Lord, serve Him with all your heart, and not turn to other gods (Deuteronomy 11:1, 13–17).",
+        pattern: /\b(these\s+my\s+words)\b/i
+      }
+    ];
+  }
+
+  if (isVerseReference(verseRef, "proverbs", 7, "1-3")) {
+    return lang === "ru"
+      ? [
+          {
+            label: "Подробнее о выражении «заповеди мои»",
+            closeLabel: "Закрыть",
+            text: "„Заповеди мои“ — это наставления. Дальше в главе показано, от какой опасности они должны уберечь: от соблазна прелюбодеяния (Притчи 7:5–27).",
+            pattern: /(^|[^А-Яа-яЁё])(заповеди\s+мои)(?=$|[^А-Яа-яЁё])/i
+          }
+        ]
+      : [
+          {
+            label: "More about the phrase “my commandments”",
+            closeLabel: "Close",
+            text: "“My commandments” refers to instructions. The rest of the chapter shows one danger this teaching warns against: the temptation of adultery (Proverbs 7:5–27).",
+            pattern: /\b(my\s+commandments)\b/i
+          }
+        ];
+  }
+
+  if (isVerseReference(verseRef, "proverbs", 21, "20")) {
+    if (lang !== "ru") {
+      return [];
+    }
+
+    return [
+      {
+        label: "Подробнее о слове «тук»",
+        closeLabel: "Закрыть",
+        text: "Изобилие и полное удовлетворение от Божьих благословений.",
+        pattern: /(^|[^А-Яа-яЁё])(туком|тук)(?=$|[^А-Яа-яЁё])/i
+      },
+      {
+        label: "Подробнее о слове «Вожделенное»",
+        closeLabel: "Закрыть",
+        text: "Cтарое слово, означающее „очень желанное, ценное“.",
+        pattern: /(^|[^А-Яа-яЁё])(Вожделенное)(?=$|[^А-Яа-яЁё])/i
+      }
+    ];
+  }
+
+  if (isVerseReference(verseRef, "proverbs", 27, "23-24")) {
+    return lang === "ru"
+      ? [
+          {
+            label: "Подробнее о вопросе в Притчах 27:24",
+            closeLabel: "Закрыть",
+            text: "Вопрос подразумевает ответ „нет“: богатство не вечно, а царская власть не обязательно сохранится в одном роду.",
+            pattern: /(^|[^А-Яа-яЁё])(да и власть разве из рода в род\?)(?=$|[^А-Яа-яЁё])/i
+          }
+        ]
+      : [
+          {
+            label: "More about the question in Proverbs 27:24",
+            closeLabel: "Close",
+            text: "The question expects the answer ‘no’: wealth does not last forever, and royal authority is not guaranteed to remain in the same family.",
+            pattern: /\b(nor does the crown endure to all generations\.)(?=$|[^A-Za-z])/i
+          }
+        ];
+  }
+
+  if (isVerseReference(verseRef, "luke", 12, "15")) {
+    return lang === "ru"
+      ? [
+          {
+            label: "Подробнее о слове «любостяжания»",
+            closeLabel: "Закрыть",
+            text: "Чрезмерное стремление к богатству и имуществу.",
+            pattern: /(^|[^А-Яа-яЁё])(любостяжания)(?=$|[^А-Яа-яЁё])/i
+          }
+        ]
+      : [
+          {
+            label: "More about covetousness",
+            closeLabel: "Close",
+            text: "A strong desire to have more money or possessions.",
+            pattern: /\b(covetousness)\b/i
+          }
+        ];
+  }
+
   if (!isVerseReference(verseRef, "Ephesians", 6, "18")) {
     return [];
   }

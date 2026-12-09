@@ -228,7 +228,7 @@ window.renderDailyVerse = async function renderDailyVerse(rootId = "daily-verse"
         <section class="daily-verse-card" data-id="${escapeHtml(verse.id || "")}">
           <div class="daily-card-kicker">
             <span class="daily-card-kicker-title">
-              <span aria-hidden="true">📖</span>
+              <span class="daily-verse-heading-icon" aria-hidden="true">❝</span>
               ${lang === "ru" ? "Стих из Библии" : "Bible Verse"}
             </span>
           </div>
