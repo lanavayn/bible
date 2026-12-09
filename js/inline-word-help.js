@@ -113,13 +113,33 @@ function getVerseSpecificDefinitions(lang, verseRef) {
     ];
   }
 
+  if (isVerseReference(verseRef, "proverbs", 3, "1")) {
+    return lang === "ru"
+      ? [
+          {
+            label: "Подробнее о выражении „заповеди мои“",
+            closeLabel: "Закрыть",
+            text: "«Заповеди мои» — это наставления о том, как жить мудро, доверять Господу и следовать Его путям (Притчи 3:1–7).",
+            pattern: /(^|[^А-Яа-яЁё])(заповеди\s+мои)(?=$|[^А-Яа-яЁё])/i
+          }
+        ]
+      : [
+          {
+            label: "More about the phrase ‘my commandments’",
+            closeLabel: "Close",
+            text: "“My commandments” refers to instructions on living wisely, trusting the Lord, and following His ways (Proverbs 3:1–7).",
+            pattern: /\b(my\s+commandments)\b/i
+          }
+        ];
+  }
+
   if (isVerseReference(verseRef, "proverbs", 7, "1-3")) {
     return lang === "ru"
       ? [
           {
             label: "Подробнее о выражении «заповеди мои»",
             closeLabel: "Закрыть",
-            text: "„Заповеди мои“ — это наставления. Дальше в главе показано, от какой опасности они должны уберечь: от соблазна прелюбодеяния (Притчи 7:5–27).",
+            text: "„Заповеди мои“ — это наставления о том, как хранить верность и противостоять искушениям (Притчи 7:5–27).",
             pattern: /(^|[^А-Яа-яЁё])(заповеди\s+мои)(?=$|[^А-Яа-яЁё])/i
           }
         ]
@@ -127,7 +147,7 @@ function getVerseSpecificDefinitions(lang, verseRef) {
           {
             label: "More about the phrase “my commandments”",
             closeLabel: "Close",
-            text: "“My commandments” refers to instructions. The rest of the chapter shows one danger this teaching warns against: the temptation of adultery (Proverbs 7:5–27).",
+            text: "“My commandments” refers to instructions on how to remain faithful and resist temptation (Proverbs 7:5–27).",
             pattern: /\b(my\s+commandments)\b/i
           }
         ];

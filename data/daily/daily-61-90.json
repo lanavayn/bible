@@ -1418,6 +1418,48 @@
             }
           }
         ]
+      },{
+        "id": "daily-2026-07-01",
+        "day": 88,
+        "topic": {
+          "ru": "Не забывай наставления",
+          "en": "Do Not Forget Instruction"
+        },
+        "reference_ru": "Притчи 3:1",
+        "reference_en": "Proverbs 3:1",
+        "text_ru": "Сын мой! наставления моего не забывай, и заповеди мои да хранит сердце твое.",
+        "text_en": "My son, don't forget my teaching; but let your heart keep my commandments.",
+        "verse_ref": {
+          "book": "proverbs",
+          "chapter": 3,
+          "verse": "1"
+        },
+        "interpretation_ru": "Писание учит нас внимательно слушать, помнить наставления и хранить их в сердце.",
+        "interpretation_en": "Scripture teaches us to listen carefully, remember instruction, and keep it in our hearts.",
+        "related": [
+          {
+            "reference_ru": "Притчи 4:20-21",
+            "reference_en": "Proverbs 4:20-21",
+            "text_ru": "Сын мой! словам моим внимай, и к речам моим приклони ухо твое; да не отходят они от глаз твоих; храни их внутри сердца твоего.",
+            "text_en": "My son, attend to my words. Turn your ear to my sayings. Let them not depart from your eyes. Keep them in the center of your heart.",
+            "verse_ref": {
+              "book": "proverbs",
+              "chapter": 4,
+              "verse": "20-21"
+            }
+          },
+          {
+            "reference_ru": "Второзаконие 4:9",
+            "reference_en": "Deuteronomy 4:9",
+            "text_ru": "Только берегись и тщательно храни душу твою, чтобы тебе не забыть тех дел, которые видели глаза твои, и чтобы они не выходили из сердца твоего во все дни жизни твоей; и поведай о них сынам твоим и сынам сынов твоих.",
+            "text_en": "Only be careful, and keep your soul diligently, lest you forget the things which your eyes saw, and lest they depart from your heart all the days of your life; but make them known to your children and your children's children.",
+            "verse_ref": {
+              "book": "deuteronomy",
+              "chapter": 4,
+              "verse": "9"
+            }
+          }
+        ]
       },
       {
         "id": "daily-2026-07-02",
