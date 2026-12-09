@@ -824,6 +824,142 @@
               }
             }
           ]
-        }
+        },
+        {
+          "id": "daily-2026-09-21",
+          "day": 170,
+          "topic": {
+            "ru": "Долги и финансовая зависимость",
+            "en": "Debt and Financial Dependence"
+          },
+          "reference_ru": "Притчи 22:7",
+          "reference_en": "Proverbs 22:7",
+          "text_ru": "Богатый господствует над бедным, и должник делается рабом заимодавца.",
+          "text_en": "The rich rule over the poor. The borrower is servant to the lender.",
+          "verse_ref": {
+            "book": "proverbs",
+            "chapter": 22,
+            "verse": "7"
+          },
+          "interpretation_ru": "Избегай необдуманных долгов и ответственно относись к своим обязательствам.",
+          "interpretation_en": "Avoid taking on debt carelessly and honor your obligations.",
+          "related": [
+            {
+              "reference_ru": "Римлянам 13:8",
+              "reference_en": "Romans 13:8",
+              "text_ru": "Не оставайтесь должными никому ничем, кроме взаимной любви; ибо любящий другого исполнил закон.",
+              "text_en": "Owe no one anything, except to love one another; for he who loves his neighbor has fulfilled the law.",
+              "verse_ref": {
+                "book": "romans",
+                "chapter": 13,
+                "verse": "8"
+              }
+            },
+            {
+              "reference_ru": "Псалом 36:21",
+              "reference_en": "Psalm 37:21",
+              "text_ru": "Нечестивый берет взаймы и не отдает, а праведник милует и дает.",
+              "text_en": "The wicked borrow, and don’t pay back, but the righteous give generously.",
+              "verse_ref_lang": {
+                "ru": {
+                  "book": "psalms",
+                  "chapter": 36,
+                  "verse": "21"
+                },
+                "en": {
+                  "book": "psalms",
+                  "chapter": 37,
+                  "verse": "21"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "daily-2026-09-22",
+          "day": 171,
+          "topic": {
+            "ru": "Опасность стремления быстро разбогатеть",
+            "en": "The Danger of Seeking Quick Riches"
+          },
+          "reference_ru": "Притчи 28:22",
+          "reference_en": "Proverbs 28:22",
+          "text_ru": "Спешит к богатству завистливый человек, и не думает, что нищета постигнет его.",
+          "text_en": "A stingy man hurries after riches, and doesn’t know that poverty waits for him.",
+          "verse_ref": {
+            "book": "proverbs",
+            "chapter": 28,
+            "verse": "22"
+          },
+          "interpretation_ru": "Не стремись к быстрому обогащению. Цени честный труд и терпение.",
+          "interpretation_en": "Do not chase quick riches. Value honest work and patience.",
+          "related": [
+            {
+              "reference_ru": "Притчи 28:20",
+              "reference_en": "Proverbs 28:20",
+              "text_ru": "Верный человек богат благословениями, а кто спешит разбогатеть, тот не останется ненаказанным.",
+              "text_en": "A faithful man is rich with blessings; but one who is eager to be rich will not go unpunished.",
+              "verse_ref": {
+                "book": "proverbs",
+                "chapter": 28,
+                "verse": "20"
+              }
+            },
+            {
+              "reference_ru": "Притчи 20:21",
+              "reference_en": "Proverbs 20:21",
+              "text_ru": "Наследство, поспешно захваченное вначале, не благословится впоследствии.",
+              "text_en": "An inheritance quickly gained at the beginning won’t be blessed in the end.",
+              "verse_ref": {
+                "book": "proverbs",
+                "chapter": 20,
+                "verse": "21"
+              }
+            }
+          ]
+        },
+        {
+          "id": "daily-2026-09-23",
+          "day": 172,
+          "topic": {
+            "ru": "Щедрость и помощь другим",
+            "en": "Generosity and Helping Others"
+          },
+          "reference_ru": "Притчи 11:24",
+          "reference_en": "Proverbs 11:24",
+          "text_ru": "Иной сыплет щедро, и ему еще прибавляется; а другой сверх меры бережлив, и однако же беднеет.",
+          "text_en": "There is one who scatters, and increases yet more. There is one who withholds more than is appropriate, but gains poverty.",
+          "verse_ref": {
+            "book": "proverbs",
+            "chapter": 11,
+            "verse": "24"
+          },
+          "interpretation_ru": "Будь щедрым и используй то, что Бог тебе дал, для помощи другим.",
+          "interpretation_en": "Be generous and use what God has given you to help others.",
+          "related": [
+            {
+              "reference_ru": "Притчи 11:25",
+              "reference_en": "Proverbs 11:25",
+              "text_ru": "Благотворительная душа будет насыщена, и кто напояет других, тот и сам напоен будет.",
+              "text_en": "The liberal soul shall be made fat. He who waters shall be watered also himself.",
+              "verse_ref": {
+                "book": "proverbs",
+                "chapter": 11,
+                "verse": "25"
+              }
+            },
+            {
+              "reference_ru": "1 Тимофею 6:18-19",
+              "reference_en": "1 Timothy 6:18-19",
+              "text_ru": "Чтобы они благодетельствовали, богатели добрыми делами, были щедры и общительны, собирая себе сокровище, доброе основание для будущего, чтобы достигнуть вечной жизни.",
+              "text_en": "That they do good, that they be rich in good works, that they be ready to distribute, willing to share; laying up in store for themselves a good foundation against the time to come, that they may lay hold of eternal life.",
+              "verse_ref": {
+                "book": "1-timothy",
+                "chapter": 6,
+                "verse": "18-19"
+              }
+            }
+          ]
+        }    
     ]
   }
