@@ -2,6 +2,7 @@ import { buildBibleLink, isOldTestamentBook } from "./bibleLinks.js";
 import "./bible-chronology.js";
 import "./daily-verse-selector.js";
 import { addInlineWordHelp } from "./inline-word-help.js";
+import { initExpandablePassages, renderExpandablePassage } from "./expandable-passage.js";
 import { initFeedbackControls, renderFeedbackControls } from "./feedback.js";
 
 const LEGACY_START_DATE = "2026-05-10";
@@ -168,6 +169,7 @@ window.renderQuestionOfDay = async function renderQuestionOfDay(rootId = "questi
       } = splitQuestionRelatedVerseLine(text);
       const shownHelpDefinitions = new Set();
       const mainVerseFirstPartHasLordHelp = hasEnglishOldTestamentLordHelp(mainVerseFirstPart, lang, verseRef);
+      const mainVerseHtml = `${addQuestionCreationHelp(mainVerseFirstPart, lang, verseRef, { shownDefinitions: shownHelpDefinitions })}${mainVerseRemainingPart ? `<span class="daily-main-verse-remaining"> ${addQuestionCreationHelp(mainVerseRemainingPart, lang, verseRef, { suppressOldTestamentLordHelp: mainVerseFirstPartHasLordHelp, shownDefinitions: shownHelpDefinitions })}</span>` : ""}`;
 
       const previousDateKey = addDaysToDateKey(currentDateKey, -1);
       const previousIndex = getQuestionIndexForDate(previousDateKey);
@@ -318,10 +320,7 @@ window.renderQuestionOfDay = async function renderQuestionOfDay(rootId = "questi
         </div>  
     
         <blockquote class="daily-verse-text">
-          <span class="daily-main-verse-line-anchor">
-            ${verseReferenceInlineHtml}
-            ${addQuestionCreationHelp(mainVerseFirstPart, lang, verseRef, { shownDefinitions: shownHelpDefinitions })}
-          </span>${mainVerseRemainingPart ? `<span class="daily-main-verse-remaining"> ${addQuestionCreationHelp(mainVerseRemainingPart, lang, verseRef, { suppressOldTestamentLordHelp: mainVerseFirstPartHasLordHelp, shownDefinitions: shownHelpDefinitions })}</span>` : ""}
+          ${renderExpandablePassage(`<span class="daily-main-verse-line-anchor">${verseReferenceInlineHtml}</span>${mainVerseHtml}`, lang, `daily-question-${q.day}-main`, "expandable-passage--main")}
         </blockquote>
     
         <div class="scripture-note-box">
@@ -338,34 +337,26 @@ window.renderQuestionOfDay = async function renderQuestionOfDay(rootId = "questi
                   <strong>${lang === "ru" ? "См. также в Писании:" : "See also in Scripture:"}</strong>
                 </p>
                 <ul class="scripture-related-list">
-                  ${q.related.map(rel => {
+                  ${q.related.map((rel, relatedIndex) => {
                     const ref = rel["reference_" + lang] || "";
                     const relText = rel["text_" + lang] || "";
                     const relVerseRef =
                       rel?.verse_ref_lang?.[lang] || rel?.verse_ref || null;
                     const { firstPart, remainingPart } = splitQuestionRelatedVerseLine(relText);
                     const firstPartHasLordHelp = hasEnglishOldTestamentLordHelp(firstPart, lang, relVerseRef);
-
                     const link = buildBibleLink(relVerseRef, lang);
+                    const passageHtml = `<span class="scripture-related-line-anchor">
+                      <span class="scripture-related-ref">${renderChronologyReference(ref, relVerseRef, lang)}</span>
+                      ${link
+                        ? `<a class="scripture-book-link" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" title="${lang === "ru" ? "Открыть стих в Библии" : "Open verse in Bible"}">📖</a>`
+                        : ""}
+                      <span class="scripture-related-text scripture-related-dash">—</span>
+                      <span class="scripture-related-text">${addQuestionCreationHelp(firstPart, lang, relVerseRef, { shownDefinitions: shownHelpDefinitions })}${remainingPart ? ` <span class="scripture-related-text scripture-related-text-remaining">${addQuestionCreationHelp(remainingPart, lang, relVerseRef, { suppressOldTestamentLordHelp: firstPartHasLordHelp, shownDefinitions: shownHelpDefinitions })}</span>` : ""}</span>
+                    </span>`;
     
                     return `
                       <li class="scripture-related-item">
-                        <span class="scripture-related-line-anchor">
-                        <span class="scripture-related-ref">${renderChronologyReference(ref, relVerseRef, lang)}</span>
-                        ${
-                          link
-                            ? `<a
-                                class="scripture-book-link"
-                                href="${link}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="${lang === "ru" ? "Открыть стих в Библии" : "Open verse in Bible"}"
-                              >📖</a>`
-                            : ""
-                        }
-                        <span class="scripture-related-text scripture-related-dash">—</span>
-                        <span class="scripture-related-text">${addQuestionCreationHelp(firstPart, lang, relVerseRef, { shownDefinitions: shownHelpDefinitions })}</span>
-                        </span>${remainingPart ? `<span class="scripture-related-text scripture-related-text-remaining"> ${addQuestionCreationHelp(remainingPart, lang, relVerseRef, { suppressOldTestamentLordHelp: firstPartHasLordHelp, shownDefinitions: shownHelpDefinitions })}</span>` : ""}
+                        ${renderExpandablePassage(passageHtml, lang, `daily-question-${q.day}-related-${relatedIndex}`, "expandable-passage--related")}
                       </li>
                     `;
                   }).join("")}
@@ -384,6 +375,8 @@ window.renderQuestionOfDay = async function renderQuestionOfDay(rootId = "questi
     
       </div>
     `;
+
+      initExpandablePassages(root, lang);
 
       const closeBtn = root.querySelector(".dv-close");
       const searchOpenBtn = root.querySelector(".question-search-open");
@@ -834,11 +827,12 @@ function bindQuestionChronologyReferences(root) {
       const titleAnchor = bookName.closest(".daily-verse-title-inline");
       const relatedAnchor = bookName.closest(".scripture-related-line-anchor");
       const mainLineAnchor = bookName.closest(".daily-main-verse-line-anchor");
+      const expandablePassage = bookName.closest(".expandable-passage");
       const verseTextAnchor = bookName.closest(".daily-verse-text");
       const useMainLineAnchor = window.matchMedia?.("(max-width: 768px)").matches;
       const target = bookName.closest(".scripture-related-ref") || bookName.closest(".daily-verse-title-text") || bookName;
       await window.BibleChronology.showReferenceDetails(reference, target, {
-        insertAfter: titleAnchor || relatedAnchor || (useMainLineAnchor ? mainLineAnchor : null) || verseTextAnchor || target
+        insertAfter: titleAnchor || expandablePassage || relatedAnchor || (useMainLineAnchor ? mainLineAnchor : null) || verseTextAnchor || target
       });
     };
 

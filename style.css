@@ -3343,6 +3343,67 @@ table.book-dates th:nth-child(2) {
   max-width: 100%;
 }
 
+.expandable-passage {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.expandable-passage__content {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  line-height: inherit;
+  overflow-wrap: anywhere;
+}
+
+.expandable-passage.is-expanded .expandable-passage__content,
+.expandable-passage.is-help-expanded .expandable-passage__content,
+.expandable-passage.is-measuring-natural .expandable-passage__content {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.expandable-passage.is-measuring-passage .footer-help-inline:not([hidden]) {
+  display: none !important;
+}
+
+.expandable-passage__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  width: 100%;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4f6f8a;
+  font: inherit;
+  font-size: 0.78em;
+  line-height: 1.2;
+  text-align: right;
+  cursor: pointer;
+}
+
+.expandable-passage__toggle:hover,
+.expandable-passage__toggle:focus-visible {
+  color: #31516a;
+  text-decoration: underline;
+}
+
+.expandable-passage__toggle[hidden] {
+  display: none !important;
+}
+
+.expandable-passage__chevron {
+  display: inline-block;
+  font-size: 1.05em;
+  line-height: 0.8;
+}
+
 .daily-verse-actions {
   display: flex;
   justify-content: center;

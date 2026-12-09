@@ -1,6 +1,7 @@
 import { buildBibleLink, isOldTestamentBook } from "./bibleLinks.js";
 import "./bible-chronology.js";
 import { addInlineWordHelp } from "./inline-word-help.js";
+import { initExpandablePassages, renderExpandablePassage } from "./expandable-passage.js";
 import { initFeedbackControls, renderFeedbackControls } from "./feedback.js";
 import { initDailyVerseNotifications, renderDailyVerseNotificationControls } from "./onesignal-notifications.js";
 import "./daily-verse-selector.js";
@@ -223,6 +224,7 @@ window.renderDailyVerse = async function renderDailyVerse(rootId = "daily-verse"
         } = splitRelatedVerseLine(text);
         const shownHelpDefinitions = new Set();
         const mainVerseFirstPartHasLordHelp = hasEnglishOldTestamentLordHelp(mainVerseFirstPart, lang, verseRef);
+        const mainVerseHtml = `${addCreationHelp(mainVerseFirstPart, lang, verseRef, { shownDefinitions: shownHelpDefinitions })}${mainVerseRemainingPart ? `<span class="daily-main-verse-remaining"> ${addCreationHelp(mainVerseRemainingPart, lang, verseRef, { suppressOldTestamentLordHelp: mainVerseFirstPartHasLordHelp, shownDefinitions: shownHelpDefinitions })}</span>` : ""}`;
 
         root.innerHTML = `
         <section class="daily-verse-card" data-id="${escapeHtml(verse.id || "")}">
@@ -380,10 +382,7 @@ window.renderDailyVerse = async function renderDailyVerse(rootId = "daily-verse"
 
             ${text ? `
               <blockquote class="daily-verse-text">
-                <span class="daily-main-verse-line-anchor">
-                  ${verseReferenceInlineHtml}
-                  ${addCreationHelp(mainVerseFirstPart, lang, verseRef, { shownDefinitions: shownHelpDefinitions })}
-                </span>${mainVerseRemainingPart ? `<span class="daily-main-verse-remaining"> ${addCreationHelp(mainVerseRemainingPart, lang, verseRef, { suppressOldTestamentLordHelp: mainVerseFirstPartHasLordHelp, shownDefinitions: shownHelpDefinitions })}</span>` : ""}
+                ${renderExpandablePassage(`<span class="daily-main-verse-line-anchor">${verseReferenceInlineHtml}</span>${mainVerseHtml}`, lang, `daily-verse-${verse.day}-main`, "expandable-passage--main")}
               </blockquote>
             ` : ""}
 
@@ -407,7 +406,7 @@ window.renderDailyVerse = async function renderDailyVerse(rootId = "daily-verse"
                       <strong>${relatedTitle}</strong>
                     </p>
                     <ul class="scripture-related-list">
-                      ${related.map(rel => renderDailyRelatedItem(rel, lang, shownHelpDefinitions)).join("")}
+                      ${related.map((rel, relatedIndex) => renderDailyRelatedItem(rel, lang, shownHelpDefinitions, relatedIndex, verse.day)).join("")}
                     </ul>
                   </div>
                   `
@@ -425,6 +424,8 @@ window.renderDailyVerse = async function renderDailyVerse(rootId = "daily-verse"
             
         </section>
         `;
+
+        initExpandablePassages(root, lang);
   
         const prevBtn = root.querySelector('.dv-left');
         const nextBtn = root.querySelector('.dv-right');
@@ -1140,11 +1141,12 @@ window.renderDailyVerse = async function renderDailyVerse(rootId = "daily-verse"
         const titleAnchor = bookName.closest(".daily-verse-title-inline");
         const relatedAnchor = bookName.closest(".scripture-related-line-anchor");
         const mainLineAnchor = bookName.closest(".daily-main-verse-line-anchor");
+        const expandablePassage = bookName.closest(".expandable-passage");
         const verseTextAnchor = bookName.closest(".daily-verse-text");
         const useMainLineAnchor = window.matchMedia?.("(max-width: 768px)").matches;
         const target = bookName.closest(".scripture-related-ref") || bookName.closest(".daily-verse-title-text") || bookName;
         await window.BibleChronology.showReferenceDetails(reference, target, {
-          insertAfter: titleAnchor || relatedAnchor || (useMainLineAnchor ? mainLineAnchor : null) || verseTextAnchor || target
+          insertAfter: titleAnchor || expandablePassage || relatedAnchor || (useMainLineAnchor ? mainLineAnchor : null) || verseTextAnchor || target
         });
       };
 
@@ -1162,7 +1164,7 @@ window.renderDailyVerse = async function renderDailyVerse(rootId = "daily-verse"
       });
     });
   }
-  function renderDailyRelatedItem(rel, lang, shownDefinitions = null) {
+  function renderDailyRelatedItem(rel, lang, shownDefinitions = null, relatedIndex = 0, day = "") {
     const ref = rel[`reference_${lang}`] || "";
     const text = rel[`text_${lang}`] || "";
     const verseRef = rel?.verse_ref_lang?.[lang] || rel?.verse_ref || null;
@@ -1171,27 +1173,18 @@ window.renderDailyVerse = async function renderDailyVerse(rootId = "daily-verse"
     const { firstPart, remainingPart } = splitRelatedVerseLine(text);
     const firstPartHasLordHelp = hasEnglishOldTestamentLordHelp(firstPart, lang, verseRef);
   
+    const passageHtml = `<span class="scripture-related-line-anchor">
+      <span class="scripture-related-ref">${renderChronologyReference(ref, verseRef, lang)}</span>
+      ${hasRealLink
+        ? `<a class="scripture-book-link" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" data-tooltip="${lang === "ru" ? "Открыть стих в Библии" : "Open verse in Bible"}">&#128214;</a>`
+        : `<span class="scripture-book-link disabled" data-tooltip="${lang === "ru" ? "Ссылка не указана" : "No link provided"}">&#128214;</span>`}
+      <span class="scripture-related-text scripture-related-dash">—</span>
+      <span class="scripture-related-text">${addCreationHelp(firstPart, lang, verseRef, { shownDefinitions })}${remainingPart ? ` <span class="scripture-related-text scripture-related-text-remaining">${addCreationHelp(remainingPart, lang, verseRef, { suppressOldTestamentLordHelp: firstPartHasLordHelp, shownDefinitions })}</span>` : ""}</span>
+    </span>`;
+
     return `
       <li class="scripture-related-item">
-        <span class="scripture-related-line-anchor">
-        <span class="scripture-related-ref">${renderChronologyReference(ref, verseRef, lang)}</span>
-        ${
-          hasRealLink
-            ? `<a class="scripture-book-link"
-                 href="${escapeHtml(link)}"
-                 target="_blank"
-                 rel="noopener noreferrer"
-                 data-tooltip="${lang === "ru" ? "Открыть стих в Библии" : "Open verse in Bible"}">
-                 &#128214;
-               </a>`
-            : `<span class="scripture-book-link disabled"
-                 data-tooltip="${lang === "ru" ? "Ссылка не указана" : "No link provided"}">
-                 &#128214;
-               </span>`
-        }
-        <span class="scripture-related-text scripture-related-dash">—</span>
-        <span class="scripture-related-text">${addCreationHelp(firstPart, lang, verseRef, { shownDefinitions })}</span>
-        </span>${remainingPart ? `<span class="scripture-related-text scripture-related-text-remaining"> ${addCreationHelp(remainingPart, lang, verseRef, { suppressOldTestamentLordHelp: firstPartHasLordHelp, shownDefinitions })}</span>` : ""}
+        ${renderExpandablePassage(passageHtml, lang, `daily-verse-${day}-related-${relatedIndex}`, "expandable-passage--related")}
       </li>
     `;
   }
