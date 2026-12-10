@@ -382,7 +382,7 @@ window.renderDailyVerse = async function renderDailyVerse(rootId = "daily-verse"
 
             ${text ? `
               <blockquote class="daily-verse-text">
-                ${renderExpandablePassage(`<span class="daily-main-verse-line-anchor">${verseReferenceInlineHtml}</span>${mainVerseHtml}`, lang, `daily-verse-${verse.day}-main`, "expandable-passage--main")}
+                ${renderExpandablePassage(`<span class="daily-main-verse-line-anchor">${verseReferenceInlineHtml}${mainVerseHtml}</span>`, lang, `daily-verse-${verse.day}-main`, "expandable-passage--main")}
               </blockquote>
             ` : ""}
 

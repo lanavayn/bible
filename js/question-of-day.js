@@ -320,7 +320,7 @@ window.renderQuestionOfDay = async function renderQuestionOfDay(rootId = "questi
         </div>  
     
         <blockquote class="daily-verse-text">
-          ${renderExpandablePassage(`<span class="daily-main-verse-line-anchor">${verseReferenceInlineHtml}</span>${mainVerseHtml}`, lang, `daily-question-${q.day}-main`, "expandable-passage--main")}
+          ${renderExpandablePassage(`<span class="daily-main-verse-line-anchor">${verseReferenceInlineHtml}${mainVerseHtml}</span>`, lang, `daily-question-${q.day}-main`, "expandable-passage--main")}
         </blockquote>
     
         <div class="scripture-note-box">

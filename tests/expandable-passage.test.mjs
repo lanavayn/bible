@@ -72,6 +72,17 @@ test("the preview clamp is three rendered lines", () => {
   assert.match(css, /\.expandable-passage__content\s*\{[^}]*-webkit-line-clamp:\s*3;/s);
 });
 
+test("main passage reference and verse stay together in one inline clamp child", () => {
+  for (const sourceUrl of ["../js/daily-verse.js", "../js/question-of-day.js"]) {
+    const source = readFileSync(new URL(sourceUrl, import.meta.url), "utf8");
+    assert.match(
+      source,
+      /renderExpandablePassage\(`<span class="daily-main-verse-line-anchor">\$\{verseReferenceInlineHtml\}\$\{mainVerseHtml\}<\/span>`,/s,
+      `${sourceUrl} should keep the reference and verse text in one inline child`
+    );
+  }
+});
+
 test("Russian and English controls use the requested labels and chevrons", () => {
   assert.deepEqual(getExpandablePassageLabels("ru", false), { text: "Полностью", chevron: "⌄" });
   assert.deepEqual(getExpandablePassageLabels("ru", true), { text: "Свернуть", chevron: "⌃" });
