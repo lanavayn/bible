@@ -22,7 +22,8 @@ function buildDailyVerseJson(selection, language, origin) {
     language,
     text,
     reference,
-    verseUrl: `${origin.replace(/\/+$/, "")}${languagePath}?day=${encodeURIComponent(selection.day)}`
+    verseUrl: `${origin.replace(/\/+$/, "")}${languagePath}?day=${encodeURIComponent(selection.day)}`,
+    imageUrl: `${origin.replace(/\/+$/, "")}/.netlify/functions/daily-verse-image?day=${encodeURIComponent(selection.day)}&lang=${language}`
   };
 }
 

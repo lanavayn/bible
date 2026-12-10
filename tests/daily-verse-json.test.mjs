@@ -17,6 +17,7 @@ test("JSON endpoint defaults to English and returns the current shared verse sel
   assert.equal(body.text, selected.verse.text_en);
   assert.equal(body.reference, selected.verse.reference_en);
   assert.equal(body.verseUrl, `http://localhost:8888/?day=${selected.day}`);
+  assert.equal(body.imageUrl, `http://localhost:8888/.netlify/functions/daily-verse-image?day=${selected.day}&lang=en`);
 });
 
 test("JSON endpoint returns Russian verse fields and a Russian direct URL", async () => {
@@ -32,6 +33,7 @@ test("JSON endpoint returns Russian verse fields and a Russian direct URL", asyn
   assert.equal(body.text, selected.verse.text_ru);
   assert.equal(body.reference, selected.verse.reference_ru);
   assert.equal(body.verseUrl, `https://deploy-preview-42--bibleforall.netlify.app/ru/?day=${selected.day}`);
+  assert.equal(body.imageUrl, `https://deploy-preview-42--bibleforall.netlify.app/.netlify/functions/daily-verse-image?day=${selected.day}&lang=ru`);
 });
 
 test("JSON URL uses the incoming Production origin and invalid language defaults to English", async () => {
@@ -41,6 +43,7 @@ test("JSON URL uses the incoming Production origin and invalid language defaults
   assert.equal(response.status, 200);
   assert.equal(body.language, "en");
   assert.match(body.verseUrl, /^https:\/\/bibleforall\.ca\/\?day=\d+$/);
+  assert.match(body.imageUrl, /^https:\/\/bibleforall\.ca\/\.netlify\/functions\/daily-verse-image\?day=\d+&lang=en$/);
 });
 
 test("language normalization accepts Russian and otherwise defaults to English", () => {
@@ -68,7 +71,8 @@ test("payload builder requires selected verse content and preserves selected rec
     language: "en",
     text: "A verse.",
     reference: "Psalm 1:1",
-    verseUrl: "https://uat.example/?day=5"
+    verseUrl: "https://uat.example/?day=5",
+    imageUrl: "https://uat.example/.netlify/functions/daily-verse-image?day=5&lang=en"
   });
   assert.equal(buildDailyVerseJson({ ...selection, verse: null }, "en", "https://uat.example"), null);
 });
