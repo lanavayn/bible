@@ -1,0 +1,56 @@
+import notificationCore from "./_daily-verse-notification-core.js";
+
+const { getCurrentDailyVerse } = notificationCore;
+
+function normalizeLanguage(value) {
+  return String(value || "").trim().toLowerCase() === "ru" ? "ru" : "en";
+}
+
+function buildDailyVerseJson(selection, language, origin) {
+  const verse = selection?.verse;
+  if (!verse) return null;
+
+  const text = language === "ru" ? verse.text_ru : verse.text_en;
+  const reference = language === "ru" ? verse.reference_ru : verse.reference_en;
+  if (!String(text || "").trim() || !String(reference || "").trim()) return null;
+
+  const languagePath = language === "ru" ? "/ru/" : "/";
+  return {
+    date: selection.expectedDateKey,
+    day: Number(selection.day),
+    id: verse.id,
+    language,
+    text,
+    reference,
+    verseUrl: `${origin.replace(/\/+$/, "")}${languagePath}?day=${encodeURIComponent(selection.day)}`
+  };
+}
+
+export default async function handler(request) {
+  if (request?.method && request.method.toUpperCase() !== "GET") {
+    return Response.json({ error: "Method not allowed." }, { status: 405 });
+  }
+
+  let requestUrl;
+  try {
+    requestUrl = new URL(request.url);
+  } catch {
+    return Response.json({ error: "A valid request URL is required." }, { status: 400 });
+  }
+
+  const language = normalizeLanguage(requestUrl.searchParams.get("lang"));
+  const selection = getCurrentDailyVerse(new Date());
+  const result = buildDailyVerseJson(selection, language, requestUrl.origin);
+
+  if (!result) {
+    return Response.json({ error: "The Daily Verse is not available." }, { status: 503 });
+  }
+
+  return Response.json(result, {
+    headers: {
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+export { buildDailyVerseJson, normalizeLanguage };
