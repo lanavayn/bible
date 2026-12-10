@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import jsonHandler from "../netlify/functions/daily-verse-json.mjs";
 import imageHandler from "../netlify/functions/daily-verse-image.mjs";
 import imageRenderer from "../netlify/functions/_daily-verse-image-renderer.js";
@@ -95,4 +96,20 @@ test("image endpoint validates method and day parameters", async () => {
   const badDay = await imageHandler(new Request("https://uat.example/.netlify/functions/daily-verse-image?day=0"));
   assert.equal(badMethod.status, 405);
   assert.equal(badDay.status, 400);
+});
+
+test("Netlify image function packages Resvg, its Linux binary, and the bundled font", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+  const config = readFileSync(new URL("../netlify.toml", import.meta.url), "utf8");
+  const fontPath = fileURLToPath(new URL("../assets/fonts/NotoSerif-Variable.ttf", import.meta.url));
+
+  assert.equal(manifest.dependencies["@resvg/resvg-js"], "2.6.2");
+  assert.equal(lock.packages["node_modules/@resvg/resvg-js"].version, "2.6.2");
+  assert.equal(lock.packages["node_modules/@resvg/resvg-js-linux-x64-gnu"].version, "2.6.2");
+  assert.ok(config.includes('node_bundler = "esbuild"'));
+  assert.ok(config.includes('"@resvg/resvg-js"'));
+  assert.ok(config.includes('"@resvg/resvg-js-linux-x64-gnu"'));
+  assert.ok(config.includes("assets/fonts/NotoSerif-Variable.ttf"));
+  assert.equal(existsSync(fontPath), true);
 });
