@@ -1377,6 +1377,14 @@ li {
   }
 }
 
+@media (max-width: 480px) and (pointer: coarse) and (hover: none) {
+  @supports not (-webkit-touch-callout: none) {
+    #scrollTopBtn {
+      right: 32px;
+    }
+  }
+}
+
 .top-left a {
   font-weight: bold;
   color: #333;

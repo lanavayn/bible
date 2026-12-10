@@ -92,6 +92,15 @@ test("mobile WebKit main references can wrap naturally inside the passage clamp"
   );
 });
 
+test("Android touch viewports get extra right clearance for the fixed scroll button", () => {
+  const cssPath = fileURLToPath(new URL("../style.css", import.meta.url));
+  const css = readFileSync(cssPath, "utf8");
+  assert.match(
+    css,
+    /@media\s*\(max-width:\s*480px\)\s*and\s*\(pointer:\s*coarse\)\s*and\s*\(hover:\s*none\)\s*\{\s*@supports\s+not\s*\(-webkit-touch-callout:\s*none\)\s*\{\s*#scrollTopBtn\s*\{[^}]*right:\s*32px;/s
+  );
+});
+
 test("Russian and English controls use the requested labels and chevrons", () => {
   assert.deepEqual(getExpandablePassageLabels("ru", false), { text: "Полностью", chevron: "⌄" });
   assert.deepEqual(getExpandablePassageLabels("ru", true), { text: "Свернуть", chevron: "⌃" });
