@@ -4010,6 +4010,15 @@ table.book-dates th:nth-child(2) {
   margin: 0 0.15rem;
 }
 
+@media (max-width: 768px) {
+  @supports (-webkit-touch-callout: none) {
+    .expandable-passage--main .daily-verse-inline-reference {
+      display: inline;
+      white-space: normal;
+    }
+  }
+}
+
 .daily-title-nav-row .dv-arrow-date,
 .daily-title-nav-row .dv-arrow-date-placeholder {
   justify-self: center;

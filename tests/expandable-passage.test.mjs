@@ -83,6 +83,15 @@ test("main passage reference and verse stay together in one inline clamp child",
   }
 });
 
+test("mobile WebKit main references can wrap naturally inside the passage clamp", () => {
+  const cssPath = fileURLToPath(new URL("../style.css", import.meta.url));
+  const css = readFileSync(cssPath, "utf8");
+  assert.match(
+    css,
+    /@media\s*\(max-width:\s*768px\)\s*\{\s*@supports\s*\(-webkit-touch-callout:\s*none\)\s*\{\s*\.expandable-passage--main\s+\.daily-verse-inline-reference\s*\{[^}]*display:\s*inline;[^}]*white-space:\s*normal;/s
+  );
+});
+
 test("Russian and English controls use the requested labels and chevrons", () => {
   assert.deepEqual(getExpandablePassageLabels("ru", false), { text: "Полностью", chevron: "⌄" });
   assert.deepEqual(getExpandablePassageLabels("ru", true), { text: "Свернуть", chevron: "⌃" });
