@@ -150,6 +150,8 @@ test("connection check marks publishing permissions unknown when Meta does not e
   assert.equal(body.permissions.status, "unavailable");
   assert.equal(body.permissions.allRequiredGranted, null);
   assert.equal(body.publishingReady, null);
+  assert.match(body.permissions.verificationHint, /\/debug_token/);
+  assert.match(body.permissions.verificationHint, /expected Page ID/);
   assert.deepEqual(body.permissions.requiredForPublishing, {
     pages_manage_posts: "unknown",
     pages_read_engagement: "unknown",
@@ -169,9 +171,32 @@ test("connection check handles invalid Facebook tokens without returning Graph A
 
   assert.equal(result.statusCode, 502);
   assert.equal(body.tokenValid, false);
+  assert.equal(body.phase, "token_identity");
   assert.equal(body.providerErrorCode, 190);
   assert.equal(JSON.stringify(body).includes(PAGE_TOKEN), false);
   assert.equal(JSON.stringify(body).includes(TEST_SECRET), false);
+});
+
+test("connection check returns only sanitized phase diagnostics for network failures", async () => {
+  configureEnv();
+  const originalError = console.error;
+  const logged = [];
+  console.error = (...args) => logged.push(args);
+  globalThis.fetch = async () => { throw new Error(`network failed ${PAGE_TOKEN}`); };
+
+  try {
+    const result = await handler(makeEvent());
+    const body = parseResponse(result);
+
+    assert.equal(result.statusCode, 502);
+    assert.equal(body.phase, "token_identity");
+    assert.equal(body.failure, "network_error");
+    assert.equal(JSON.stringify(body).includes(PAGE_TOKEN), false);
+    assert.equal(JSON.stringify(logged).includes(PAGE_TOKEN), false);
+    assert.equal(JSON.stringify(logged).includes("network failed"), false);
+  } finally {
+    console.error = originalError;
+  }
 });
 
 test("connection check handles missing configuration without making external requests", async () => {

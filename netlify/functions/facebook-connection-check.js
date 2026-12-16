@@ -49,12 +49,14 @@ exports.handler = async event => {
     });
   }
 
+  let phase = "token_identity";
   try {
     const tokenIdentity = await graphGet("/me", { fields: "id,name" }, pageAccessToken);
     if (!tokenIdentity.ok || !tokenIdentity.body?.id) {
       return jsonResponse(502, {
         ok: false,
         error: "Facebook rejected the Page access token or did not return its identity.",
+        phase: "token_identity",
         tokenValid: false,
         pageMatches: null,
         providerStatus: tokenIdentity.status,
@@ -63,6 +65,7 @@ exports.handler = async event => {
       });
     }
 
+    phase = "page_lookup";
     const pageLookup = await graphGet(`/${encodeURIComponent(configuredPageId)}`, { fields: "id,name" }, pageAccessToken);
     const page = pageLookup.ok && pageLookup.body?.id
       ? {
@@ -76,6 +79,7 @@ exports.handler = async event => {
       && normalizeName(page?.name) === normalizeName(EXPECTED_PAGE_NAME);
     const identityMatches = pageIdMatches && pageNameMatches;
 
+    phase = "page_token_permissions";
     const permissionResult = await graphGet("/me/permissions", {}, pageAccessToken);
     const permissions = summarizePermissions(permissionResult);
 
@@ -104,12 +108,15 @@ exports.handler = async event => {
       ...(identityMatches ? {} : { error: "The configured token and Page ID do not identify the expected Facebook Page." })
     });
   } catch (error) {
+    const failure = error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "network_error";
+    console.error("[Facebook connection check] Graph API request failed.", { phase, failure });
     return jsonResponse(502, {
       ok: false,
       error: "The read-only Facebook Graph API check could not be completed.",
+      phase,
       tokenValid: null,
       pageMatches: null,
-      failure: error?.name === "TimeoutError" || error?.name === "AbortError" ? "timeout" : "network_error",
+      failure,
       permissions: unavailablePermissions("The Graph API request could not be completed.")
     });
   }
@@ -141,9 +148,13 @@ async function graphGet(path, query, accessToken) {
 
 function summarizePermissions(result) {
   if (!result.ok || !Array.isArray(result.body?.data)) {
+    const unsupportedForPageToken = getGraphErrorCode(result.body) === 100;
     return unavailablePermissions("Meta did not expose token permissions for this Page access token.", {
       providerStatus: result.status,
-      providerErrorCode: getGraphErrorCode(result.body)
+      providerErrorCode: getGraphErrorCode(result.body),
+      ...(unsupportedForPageToken ? {
+        verificationHint: "Meta rejected /me/permissions for this token. Verify granted scopes with /debug_token using the same Meta app, then confirm Page-targeted granular scopes include the expected Page ID."
+      } : {})
     });
   }
 
