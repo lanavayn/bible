@@ -15,6 +15,9 @@ function buildDailyVerseJson(selection, language, origin) {
   if (!String(text || "").trim() || !String(reference || "").trim()) return null;
 
   const languagePath = language === "ru" ? "/ru/" : "/";
+  const baseUrl = origin.replace(/\/+$/, "");
+  const verseUrl = `${baseUrl}${languagePath}?day=${encodeURIComponent(selection.day)}`;
+  const heading = language === "ru" ? "Стих дня" : "Verse of the Day";
   return {
     date: selection.expectedDateKey,
     day: Number(selection.day),
@@ -22,8 +25,9 @@ function buildDailyVerseJson(selection, language, origin) {
     language,
     text,
     reference,
-    verseUrl: `${origin.replace(/\/+$/, "")}${languagePath}?day=${encodeURIComponent(selection.day)}`,
-    imageUrl: `${origin.replace(/\/+$/, "")}/.netlify/functions/daily-verse-image?day=${encodeURIComponent(selection.day)}&lang=${language}`
+    verseUrl,
+    imageUrl: `${baseUrl}/og-image.png`,
+    facebookPostText: `${verseUrl}\n\n${heading}\n\n${text}\n\n${reference}`
   };
 }
 

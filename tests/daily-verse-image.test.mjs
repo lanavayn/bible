@@ -63,20 +63,18 @@ test("image renderer preserves the complete verse in its wrapped SVG for English
   }
 });
 
-test("JSON endpoint image URL selects the exact JSON verse and language", async () => {
+test("JSON endpoint reuses the static Open Graph image and its post text matches the selected verse", async () => {
   const jsonResponse = await jsonHandler(new Request("https://uat.example/.netlify/functions/daily-verse-json?lang=ru"));
   const json = await jsonResponse.json();
-  const imageResponse = await imageHandler(new Request(json.imageUrl));
-  const imageBytes = Buffer.from(await imageResponse.arrayBuffer());
   const selected = core.getDailyVerseSelectionById(json.day).verse;
 
   assert.equal(jsonResponse.status, 200);
   assert.equal(json.language, "ru");
-  assert.match(json.imageUrl, new RegExp(`day=${json.day}.*lang=ru`));
+  assert.equal(json.imageUrl, "https://uat.example/og-image.png");
   assert.equal(json.text, selected.text_ru);
   assert.equal(json.reference, selected.reference_ru);
-  assert.equal(imageResponse.status, 200);
-  assertPng(imageBytes);
+  assert.equal(json.facebookPostText, `${json.verseUrl}\n\nСтих дня\n\n${selected.text_ru}\n\n${selected.reference_ru}`);
+  assert.match(json.facebookPostText, new RegExp(`https://uat\\.example/ru/\\?day=${json.day}`));
 });
 
 test("short text remains large and long text is reduced to fit without omission", () => {
