@@ -162,19 +162,31 @@ test("connection check marks publishing permissions unknown when Meta does not e
 
 test("connection check handles invalid Facebook tokens without returning Graph API secrets or messages", async () => {
   configureEnv();
+  const originalError = console.error;
+  const logged = [];
+  console.error = (...args) => logged.push(args);
   globalThis.fetch = async () => response(400, {
     error: { message: `Invalid token ${PAGE_TOKEN}`, code: 190 }
   });
 
-  const result = await handler(makeEvent());
-  const body = parseResponse(result);
+  try {
+    const result = await handler(makeEvent());
+    const body = parseResponse(result);
 
-  assert.equal(result.statusCode, 502);
-  assert.equal(body.tokenValid, false);
-  assert.equal(body.phase, "token_identity");
-  assert.equal(body.providerErrorCode, 190);
-  assert.equal(JSON.stringify(body).includes(PAGE_TOKEN), false);
-  assert.equal(JSON.stringify(body).includes(TEST_SECRET), false);
+    assert.equal(result.statusCode, 502);
+    assert.equal(body.tokenValid, false);
+    assert.equal(body.phase, "token_identity");
+    assert.equal(body.providerStatus, 400);
+    assert.equal(body.providerErrorCode, 190);
+    assert.equal(JSON.stringify(body).includes(PAGE_TOKEN), false);
+    assert.equal(JSON.stringify(body).includes(TEST_SECRET), false);
+    assert.match(JSON.stringify(logged), /providerStatus.*400/);
+    assert.match(JSON.stringify(logged), /providerErrorCode.*190/);
+    assert.equal(JSON.stringify(logged).includes(PAGE_TOKEN), false);
+    assert.equal(JSON.stringify(logged).includes("Invalid token"), false);
+  } finally {
+    console.error = originalError;
+  }
 });
 
 test("connection check returns only sanitized phase diagnostics for network failures", async () => {

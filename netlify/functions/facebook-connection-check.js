@@ -53,6 +53,11 @@ exports.handler = async event => {
   try {
     const tokenIdentity = await graphGet("/me", { fields: "id,name" }, pageAccessToken);
     if (!tokenIdentity.ok || !tokenIdentity.body?.id) {
+      console.error("[Facebook connection check] Meta did not verify the Page token identity.", {
+        phase: "token_identity",
+        providerStatus: tokenIdentity.status,
+        providerErrorCode: getGraphErrorCode(tokenIdentity.body)
+      });
       return jsonResponse(502, {
         ok: false,
         error: "Facebook rejected the Page access token or did not return its identity.",
