@@ -38,6 +38,10 @@ function getExpectedMessage(now = PUBLISH_TIME) {
   return buildDailyVerseJson(selection, "en", SITE_URL).facebookPostText;
 }
 
+function runWithClaim(options = {}) {
+  return runFacebookVerseOfDay({ claimPublicationDate: async () => true, ...options });
+}
+
 test("Netlify cron has UTC triggers that map to 10:00 in both Toronto time offsets", () => {
   assert.equal(config.schedule, "0 14,15 * * *");
   assert.deepEqual(getTorontoDateTime(new Date("2026-03-08T14:00:00.000Z")), {
@@ -121,7 +125,7 @@ test("scheduled publisher checks the same day's posts before publishing existing
     return mockResponse(200, { id: `${PAGE_ID}_post_123` });
   };
 
-  const response = await runFacebookVerseOfDay({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
+  const response = await runWithClaim({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
 
   assert.equal(response.status, "published");
   assert.equal(response.torontoDate, "2026-09-06");
@@ -148,13 +152,13 @@ test("duplicate from today is skipped and an identical post from an earlier day 
     return mockResponse(200, { id: "new-post-id" });
   };
 
-  const duplicate = await runFacebookVerseOfDay({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
+  const duplicate = await runWithClaim({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
   assert.equal(duplicate.status, "skipped");
   assert.equal(duplicate.reason, "duplicate");
   assert.deepEqual(requests, ["GET"]);
 
   existingPostDate = "2026-09-05T13:15:00.000Z";
-  const nextDatePost = await runFacebookVerseOfDay({
+  const nextDatePost = await runWithClaim({
     now: new Date("2026-09-07T14:00:00.000Z"), env: makeEnv(), fetchImpl
   });
   assert.equal(nextDatePost.status, "published");
@@ -176,9 +180,9 @@ test("simultaneous invocations in one function instance produce at most one post
     return mockResponse(200, { id: "single-post-id" });
   };
 
-  const firstRun = runFacebookVerseOfDay({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
+  const firstRun = runWithClaim({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
   await feedStarted;
-  const overlappingRun = await runFacebookVerseOfDay({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
+  const overlappingRun = await runWithClaim({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
   releaseFeed(mockResponse(200, { data: [] }));
   const firstResult = await firstRun;
 
@@ -188,11 +192,62 @@ test("simultaneous invocations in one function instance produce at most one post
   assert.deepEqual(methods, ["GET", "POST"]);
 });
 
+test("an atomic shared claim prevents separate function instances from publishing twice", async () => {
+  let claimExists = false;
+  const acquireAtomicClaim = async () => {
+    if (claimExists) return false;
+    claimExists = true;
+    return true;
+  };
+  let releaseFeed;
+  let signalFeedStarted;
+  const feedStarted = new Promise(resolve => { signalFeedStarted = resolve; });
+  const pendingFeed = new Promise(resolve => { releaseFeed = resolve; });
+  const methods = [];
+  const fetchImpl = async (_url, options) => {
+    methods.push(options.method);
+    if (options.method === "GET") {
+      signalFeedStarted();
+      return pendingFeed;
+    }
+    return mockResponse(200, { id: "single-cross-instance-post" });
+  };
+  const firstRun = runFacebookVerseOfDay({
+    now: PUBLISH_TIME, env: makeEnv(), fetchImpl, claimPublicationDate: acquireAtomicClaim,
+    inFlightDates: new Set()
+  });
+  await feedStarted;
+  const secondRun = await runFacebookVerseOfDay({
+    now: PUBLISH_TIME, env: makeEnv(), fetchImpl, claimPublicationDate: acquireAtomicClaim,
+    inFlightDates: new Set()
+  });
+  releaseFeed(mockResponse(200, { data: [] }));
+  const firstResult = await firstRun;
+
+  assert.equal(secondRun.status, "skipped");
+  assert.equal(secondRun.reason, "publication-already-claimed");
+  assert.equal(firstResult.status, "published");
+  assert.deepEqual(methods, ["GET", "POST"]);
+});
+
+test("failure to claim the shared date prevents all Facebook requests", async () => {
+  let calls = 0;
+  const response = await runFacebookVerseOfDay({
+    now: PUBLISH_TIME,
+    env: makeEnv(),
+    claimPublicationDate: async () => { throw new Error("storage unavailable"); },
+    fetchImpl: async () => { calls += 1; throw new Error("unexpected API request"); }
+  });
+  assert.equal(response.status, "failed");
+  assert.equal(response.reason, "publication-claim-failed");
+  assert.equal(calls, 0);
+});
+
 test("a short scheduler delay within the 10am Toronto window is accepted", async () => {
   const fetchImpl = async (_url, options) => options.method === "GET"
     ? mockResponse(200, { data: [] })
     : mockResponse(200, { id: "post-after-scheduler-delay" });
-  const response = await runFacebookVerseOfDay({
+  const response = await runWithClaim({
     now: new Date("2026-09-06T14:07:00.000Z"), env: makeEnv(), fetchImpl
   });
   assert.equal(response.status, "published");
@@ -200,7 +255,7 @@ test("a short scheduler delay within the 10am Toronto window is accepted", async
 
 test("invalid UAT configuration fails closed before Facebook API calls", async () => {
   let calls = 0;
-  const response = await runFacebookVerseOfDay({
+  const response = await runWithClaim({
     now: PUBLISH_TIME,
     env: makeEnv({ SITE_URL: "https://bibleforall.ca" }),
     fetchImpl: async () => { calls += 1; }
@@ -218,7 +273,7 @@ test("failure to check for duplicates prevents a post and logs only safe provide
   });
   console.error = (...args) => logs.push(args);
   try {
-    const response = await runFacebookVerseOfDay({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
+    const response = await runWithClaim({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
     assert.equal(response.status, "failed");
     assert.equal(response.reason, "duplicate-check-failed");
     assert.equal(JSON.stringify(logs).includes(PAGE_TOKEN), false);
@@ -233,7 +288,7 @@ test("Facebook rejection and network failures return safe results without exposi
   const logs = [];
   console.error = (...args) => logs.push(args);
   try {
-    const rejected = await runFacebookVerseOfDay({
+    const rejected = await runWithClaim({
       now: PUBLISH_TIME,
       env: makeEnv(),
       fetchImpl: async (_url, options) => options.method === "GET"
@@ -243,7 +298,7 @@ test("Facebook rejection and network failures return safe results without exposi
     assert.equal(rejected.status, "failed");
     assert.equal(rejected.reason, "facebook-post-rejected");
 
-    const networkFailure = await runFacebookVerseOfDay({
+    const networkFailure = await runWithClaim({
       now: PUBLISH_TIME,
       env: makeEnv(),
       fetchImpl: async (_url, options) => {

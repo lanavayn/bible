@@ -5,6 +5,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@netlify/blobs": "11.1.13",
     "@resvg/resvg-js": "2.6.2"
   },
   "scripts": {

@@ -1,5 +1,6 @@
 import notificationCore from "./_daily-verse-notification-core.js";
 import { buildDailyVerseJson } from "./daily-verse-json.mjs";
+import { getStore } from "@netlify/blobs";
 
 const GRAPH_API_BASE = "https://graph.facebook.com/v27.0";
 const EXPECTED_PAGE_ID = "1444739262063340";
@@ -21,7 +22,13 @@ export default async function handler() {
   return runFacebookVerseOfDay();
 }
 
-async function runFacebookVerseOfDay({ now = new Date(), env = process.env, fetchImpl = globalThis.fetch } = {}) {
+async function runFacebookVerseOfDay({
+  now = new Date(),
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  claimPublicationDate = claimTorontoPublicationDate,
+  inFlightDates = inFlightTorontoDates
+} = {}) {
   const torontoTime = getTorontoDateTime(now);
 
   if (env.BRANCH !== EXPECTED_BRANCH) {
@@ -47,13 +54,22 @@ async function runFacebookVerseOfDay({ now = new Date(), env = process.env, fetc
   if (!post?.facebookPostText) {
     return result("skipped", "verse-unavailable", torontoTime.date);
   }
-  if (inFlightTorontoDates.has(torontoTime.date)) {
+  if (inFlightDates.has(torontoTime.date)) {
     return result("skipped", "publication-already-running", torontoTime.date);
   }
-  inFlightTorontoDates.add(torontoTime.date);
+  inFlightDates.add(torontoTime.date);
 
   let phase = "duplicate_check";
   try {
+    // A process-local Set cannot coordinate separate Netlify function instances.
+    // Netlify Blobs' onlyIfNew write is the cross-instance atomic claim.
+    phase = "publication_claim";
+    const claimed = await claimPublicationDate(torontoTime.date);
+    if (!claimed) {
+      return result("skipped", "publication-already-claimed", torontoTime.date);
+    }
+
+    phase = "duplicate_check";
     const existingPost = await findExistingPost({
       pageId: configuredPageId,
       pageToken,
@@ -95,10 +111,21 @@ async function runFacebookVerseOfDay({ now = new Date(), env = process.env, fetc
       providerStatus: Number.isInteger(error?.providerStatus) ? error.providerStatus : null,
       providerErrorCode: Number.isInteger(error?.providerErrorCode) ? error.providerErrorCode : null
     });
-    return result("failed", phase === "duplicate_check" ? "duplicate-check-failed" : "facebook-request-failed", torontoTime.date);
+    const reason = phase === "duplicate_check"
+      ? "duplicate-check-failed"
+      : phase === "publication_claim" ? "publication-claim-failed" : "facebook-request-failed";
+    return result("failed", reason, torontoTime.date);
   } finally {
-    inFlightTorontoDates.delete(torontoTime.date);
+    inFlightDates.delete(torontoTime.date);
   }
+}
+
+async function claimTorontoPublicationDate(torontoDate) {
+  const store = getStore("facebook-verse-of-day-uat", { consistency: "strong" });
+  const { modified } = await store.setJSON(`publication-claim-${torontoDate}`, {
+    claimedAt: new Date().toISOString()
+  }, { onlyIfNew: true });
+  return modified === true;
 }
 
 async function findExistingPost({ pageId, pageToken, expectedMessage, expectedTorontoDate, fetchImpl = globalThis.fetch }) {
@@ -164,5 +191,6 @@ export {
   findExistingPost,
   getTorontoDateTime,
   isUatSiteUrl,
+  claimTorontoPublicationDate,
   runFacebookVerseOfDay
 };
