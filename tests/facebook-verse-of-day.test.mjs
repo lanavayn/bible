@@ -4,6 +4,7 @@ import notificationCore from "../netlify/functions/_daily-verse-notification-cor
 import { buildDailyVerseJson } from "../netlify/functions/daily-verse-json.mjs";
 import handler, {
   config,
+  getTargetSiteUrl,
   getTorontoDateTime,
   isExpectedUatSite,
   isUatSiteUrl,
@@ -13,6 +14,8 @@ import handler, {
 const PAGE_ID = "1444739262063340";
 const PAGE_TOKEN = "test-page-token-must-not-be-logged";
 const SITE_URL = "https://bible-uat.netlify.app";
+const PRODUCTION_SITE_NAME = "lana-bible-2025";
+const PRODUCTION_SITE_URL = "https://bibleforall.ca";
 const PUBLISH_TIME = new Date("2026-09-06T14:00:00.000Z");
 
 function makeEnv(overrides = {}) {
@@ -24,6 +27,10 @@ function makeEnv(overrides = {}) {
     FACEBOOK_PAGE_ACCESS_TOKEN: PAGE_TOKEN,
     ...overrides
   };
+}
+
+function makeProductionEnv(overrides = {}) {
+  return makeEnv({ SITE_NAME: PRODUCTION_SITE_NAME, URL: PRODUCTION_SITE_URL, ...overrides });
 }
 
 function mockResponse(status, body) {
@@ -68,19 +75,22 @@ test("UAT URL check accepts the UAT host and rejects Production", () => {
   assert.equal(isExpectedUatSite("bible-uat", SITE_URL), true);
   assert.equal(isExpectedUatSite("bibleforall", SITE_URL), false);
   assert.equal(isExpectedUatSite("bible-uat", "https://bibleforall.ca"), false);
+  assert.equal(getTargetSiteUrl(PRODUCTION_SITE_NAME, PRODUCTION_SITE_URL), PRODUCTION_SITE_URL);
+  assert.equal(getTargetSiteUrl(PRODUCTION_SITE_NAME, "https://bible-uat.netlify.app"), null);
+  assert.equal(getTargetSiteUrl("bibleforall", PRODUCTION_SITE_URL), null);
 });
 
 test("handler leaves automatic publication disabled by default", async () => {
   const originalSiteName = process.env.SITE_NAME;
   const originalUrl = process.env.URL;
   const originalEnabled = process.env.FACEBOOK_AUTOPUBLISH_ENABLED;
-  delete process.env.SITE_NAME;
-  delete process.env.URL;
+  process.env.SITE_NAME = "bible-uat";
+  process.env.URL = SITE_URL;
   delete process.env.FACEBOOK_AUTOPUBLISH_ENABLED;
   try {
     const response = await handler();
     assert.equal(response.status, "skipped");
-    assert.equal(response.reason, "wrong-site");
+    assert.equal(response.reason, "disabled");
   } finally {
     if (originalSiteName === undefined) delete process.env.SITE_NAME;
     else process.env.SITE_NAME = originalSiteName;
@@ -120,6 +130,18 @@ test("missing autopublish flag on the exact UAT target fails closed before any F
   assert.equal(calls, 0);
 });
 
+test("missing autopublish flag on the Production target also fails closed before any Facebook API call", async () => {
+  let calls = 0;
+  const response = await runFacebookVerseOfDay({
+    now: PUBLISH_TIME,
+    env: makeProductionEnv({ FACEBOOK_AUTOPUBLISH_ENABLED: undefined }),
+    fetchImpl: async () => { calls += 1; throw new Error("unexpected Facebook API call"); }
+  });
+  assert.equal(response.status, "skipped");
+  assert.equal(response.reason, "disabled");
+  assert.equal(calls, 0);
+});
+
 test("scheduled publisher checks the same day's posts before publishing existing facebookPostText", async () => {
   const expectedMessage = getExpectedMessage();
   const requests = [];
@@ -147,6 +169,27 @@ test("scheduled publisher checks the same day's posts before publishing existing
   assert.equal(requests[1].method, "POST");
   assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/feed`);
   assert.equal(requests.every(request => !request.url.includes(PAGE_TOKEN)), true);
+});
+
+test("production target keeps the same schedule and builds the Verse link on bibleforall.ca", async () => {
+  const expectedMessage = buildDailyVerseJson(
+    notificationCore.getCurrentDailyVerse(PUBLISH_TIME), "en", PRODUCTION_SITE_URL
+  ).facebookPostText;
+  const requests = [];
+  const fetchImpl = async (url, options) => {
+    requests.push({ url: String(url), ...options });
+    if (options.method === "GET") return mockResponse(200, { data: [] });
+    assert.equal(new URLSearchParams(options.body).get("message"), expectedMessage);
+    return mockResponse(200, { id: "mock-production-post" });
+  };
+  const response = await runWithClaim({ now: PUBLISH_TIME, env: makeProductionEnv(), fetchImpl });
+
+  assert.equal(response.status, "published");
+  assert.equal(expectedMessage.includes(PRODUCTION_SITE_URL), true);
+  assert.equal(expectedMessage.includes(SITE_URL), false);
+  assert.equal(requests.length, 2);
+  assert.equal(new URL(requests[0].url).pathname, `/v27.0/${PAGE_ID}/posts`);
+  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/feed`);
 });
 
 test("duplicate from today is skipped and an identical post from an earlier day does not block today's post", async () => {

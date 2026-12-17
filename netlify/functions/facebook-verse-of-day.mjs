@@ -4,8 +4,10 @@ import { getStore } from "@netlify/blobs";
 
 const GRAPH_API_BASE = "https://graph.facebook.com/v27.0";
 const EXPECTED_PAGE_ID = "1444739262063340";
-const EXPECTED_SITE_NAME = "bible-uat";
-const EXPECTED_SITE_URL = "https://bible-uat.netlify.app";
+const TARGET_SITES = Object.freeze({
+  "bible-uat": "https://bible-uat.netlify.app",
+  "lana-bible-2025": "https://bibleforall.ca"
+});
 const TORONTO_TIME_ZONE = "America/Toronto";
 const REQUEST_TIMEOUT_MS = 10000;
 const START_MINUTE_GRACE = 10;
@@ -32,7 +34,8 @@ async function runFacebookVerseOfDay({
 } = {}) {
   const torontoTime = getTorontoDateTime(now);
 
-  if (!isExpectedUatSite(env.SITE_NAME, env.URL)) {
+  const siteUrl = getTargetSiteUrl(env.SITE_NAME, env.URL);
+  if (!siteUrl) {
     return result("skipped", "wrong-site", torontoTime.date);
   }
   if (env.FACEBOOK_AUTOPUBLISH_ENABLED !== "true") {
@@ -44,7 +47,6 @@ async function runFacebookVerseOfDay({
 
   const pageToken = env.FACEBOOK_PAGE_ACCESS_TOKEN;
   const configuredPageId = String(env.FACEBOOK_PAGE_ID || "").trim();
-  const siteUrl = EXPECTED_SITE_URL;
   if (!pageToken || configuredPageId !== EXPECTED_PAGE_ID) {
     console.error("[Facebook Verse of the Day] UAT configuration is incomplete or invalid.");
     return result("failed", "invalid-uat-configuration", torontoTime.date);
@@ -122,7 +124,7 @@ async function runFacebookVerseOfDay({
 }
 
 async function claimTorontoPublicationDate(torontoDate) {
-  const store = getStore("facebook-verse-of-day-uat", { consistency: "strong" });
+  const store = getStore("facebook-verse-of-day", { consistency: "strong" });
   const { modified } = await store.setJSON(`publication-claim-${torontoDate}`, {
     claimedAt: new Date().toISOString()
   }, { onlyIfNew: true });
@@ -171,16 +173,26 @@ function getTorontoDateTime(date) {
 }
 
 function isUatSiteUrl(value) {
+  return getTargetSiteUrl("bible-uat", value) !== null;
+}
+
+function getTargetSiteUrl(siteName, siteUrl) {
+  const expectedUrl = TARGET_SITES[siteName];
+  if (!expectedUrl) return null;
   try {
-    const host = new URL(value).hostname.toLowerCase();
-    return host === "bible-uat.netlify.app";
+    const candidate = new URL(siteUrl);
+    const expected = new URL(expectedUrl);
+    if (candidate.protocol !== "https:" || candidate.hostname.toLowerCase() !== expected.hostname) {
+      return null;
+    }
+    return expectedUrl;
   } catch {
-    return false;
+    return null;
   }
 }
 
 function isExpectedUatSite(siteName, siteUrl) {
-  return siteName === EXPECTED_SITE_NAME && isUatSiteUrl(siteUrl);
+  return getTargetSiteUrl(siteName, siteUrl) === TARGET_SITES["bible-uat"];
 }
 
 function getGraphErrorCode(body) {
@@ -195,6 +207,7 @@ function result(status, reason, date) {
 export {
   findExistingPost,
   getTorontoDateTime,
+  getTargetSiteUrl,
   isUatSiteUrl,
   isExpectedUatSite,
   claimTorontoPublicationDate,
