@@ -4,7 +4,8 @@ import { getStore } from "@netlify/blobs";
 
 const GRAPH_API_BASE = "https://graph.facebook.com/v27.0";
 const EXPECTED_PAGE_ID = "1444739262063340";
-const EXPECTED_BRANCH = "uat";
+const EXPECTED_SITE_NAME = "bible-uat";
+const EXPECTED_SITE_URL = "https://bible-uat.netlify.app";
 const TORONTO_TIME_ZONE = "America/Toronto";
 const REQUEST_TIMEOUT_MS = 10000;
 const START_MINUTE_GRACE = 10;
@@ -31,8 +32,8 @@ async function runFacebookVerseOfDay({
 } = {}) {
   const torontoTime = getTorontoDateTime(now);
 
-  if (env.BRANCH !== EXPECTED_BRANCH) {
-    return result("skipped", "wrong-branch", torontoTime.date);
+  if (!isExpectedUatSite(env.SITE_NAME, env.URL)) {
+    return result("skipped", "wrong-site", torontoTime.date);
   }
   if (env.FACEBOOK_AUTOPUBLISH_ENABLED !== "true") {
     return result("skipped", "disabled", torontoTime.date);
@@ -43,8 +44,8 @@ async function runFacebookVerseOfDay({
 
   const pageToken = env.FACEBOOK_PAGE_ACCESS_TOKEN;
   const configuredPageId = String(env.FACEBOOK_PAGE_ID || "").trim();
-  const siteUrl = String(env.SITE_URL || "").replace(/\/+$/, "");
-  if (!pageToken || configuredPageId !== EXPECTED_PAGE_ID || !isUatSiteUrl(siteUrl)) {
+  const siteUrl = EXPECTED_SITE_URL;
+  if (!pageToken || configuredPageId !== EXPECTED_PAGE_ID) {
     console.error("[Facebook Verse of the Day] UAT configuration is incomplete or invalid.");
     return result("failed", "invalid-uat-configuration", torontoTime.date);
   }
@@ -129,7 +130,7 @@ async function claimTorontoPublicationDate(torontoDate) {
 }
 
 async function findExistingPost({ pageId, pageToken, expectedMessage, expectedTorontoDate, fetchImpl = globalThis.fetch }) {
-  const url = new URL(`${GRAPH_API_BASE}/${pageId}/feed`);
+  const url = new URL(`${GRAPH_API_BASE}/${pageId}/posts`);
   url.searchParams.set("fields", "id,message,created_time,permalink_url");
   url.searchParams.set("limit", "100");
   const response = await fetchImpl(url, {
@@ -178,6 +179,10 @@ function isUatSiteUrl(value) {
   }
 }
 
+function isExpectedUatSite(siteName, siteUrl) {
+  return siteName === EXPECTED_SITE_NAME && isUatSiteUrl(siteUrl);
+}
+
 function getGraphErrorCode(body) {
   const code = body?.error?.code;
   return Number.isInteger(code) ? code : null;
@@ -191,6 +196,7 @@ export {
   findExistingPost,
   getTorontoDateTime,
   isUatSiteUrl,
+  isExpectedUatSite,
   claimTorontoPublicationDate,
   runFacebookVerseOfDay
 };

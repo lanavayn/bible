@@ -5,6 +5,7 @@ import { buildDailyVerseJson } from "../netlify/functions/daily-verse-json.mjs";
 import handler, {
   config,
   getTorontoDateTime,
+  isExpectedUatSite,
   isUatSiteUrl,
   runFacebookVerseOfDay
 } from "../netlify/functions/facebook-verse-of-day.mjs";
@@ -16,9 +17,9 @@ const PUBLISH_TIME = new Date("2026-09-06T14:00:00.000Z");
 
 function makeEnv(overrides = {}) {
   return {
-    BRANCH: "uat",
+    SITE_NAME: "bible-uat",
+    URL: SITE_URL,
     FACEBOOK_AUTOPUBLISH_ENABLED: "true",
-    SITE_URL,
     FACEBOOK_PAGE_ID: PAGE_ID,
     FACEBOOK_PAGE_ACCESS_TOKEN: PAGE_TOKEN,
     ...overrides
@@ -64,37 +65,44 @@ test("UAT URL check accepts the UAT host and rejects Production", () => {
   assert.equal(isUatSiteUrl("https://another-uat.netlify.app"), false);
   assert.equal(isUatSiteUrl("http://localhost:8888"), false);
   assert.equal(isUatSiteUrl("https://bibleforall.ca"), false);
+  assert.equal(isExpectedUatSite("bible-uat", SITE_URL), true);
+  assert.equal(isExpectedUatSite("bibleforall", SITE_URL), false);
+  assert.equal(isExpectedUatSite("bible-uat", "https://bibleforall.ca"), false);
 });
 
 test("handler leaves automatic publication disabled by default", async () => {
-  const originalBranch = process.env.BRANCH;
+  const originalSiteName = process.env.SITE_NAME;
+  const originalUrl = process.env.URL;
   const originalEnabled = process.env.FACEBOOK_AUTOPUBLISH_ENABLED;
-  delete process.env.BRANCH;
+  delete process.env.SITE_NAME;
+  delete process.env.URL;
   delete process.env.FACEBOOK_AUTOPUBLISH_ENABLED;
   try {
     const response = await handler();
     assert.equal(response.status, "skipped");
-    assert.equal(response.reason, "wrong-branch");
+    assert.equal(response.reason, "wrong-site");
   } finally {
-    if (originalBranch === undefined) delete process.env.BRANCH;
-    else process.env.BRANCH = originalBranch;
+    if (originalSiteName === undefined) delete process.env.SITE_NAME;
+    else process.env.SITE_NAME = originalSiteName;
+    if (originalUrl === undefined) delete process.env.URL;
+    else process.env.URL = originalUrl;
     if (originalEnabled === undefined) delete process.env.FACEBOOK_AUTOPUBLISH_ENABLED;
     else process.env.FACEBOOK_AUTOPUBLISH_ENABLED = originalEnabled;
   }
 });
 
-test("scheduled publisher skips a wrong branch, disabled setting, and wrong time without API calls", async () => {
+test("scheduled publisher skips a wrong site, disabled setting, and wrong time without API calls", async () => {
   let calls = 0;
   const fetchImpl = async () => { calls += 1; throw new Error("unexpected API call"); };
   const now = PUBLISH_TIME;
 
-  const wrongBranch = await runFacebookVerseOfDay({ now, env: makeEnv({ BRANCH: "master" }), fetchImpl });
+  const wrongSite = await runFacebookVerseOfDay({ now, env: makeEnv({ SITE_NAME: "bibleforall" }), fetchImpl });
   const disabled = await runFacebookVerseOfDay({ now, env: makeEnv({ FACEBOOK_AUTOPUBLISH_ENABLED: "false" }), fetchImpl });
   const outsideWindow = await runFacebookVerseOfDay({
     now: new Date("2026-09-06T14:10:00.000Z"), env: makeEnv(), fetchImpl
   });
 
-  assert.equal(wrongBranch.reason, "wrong-branch");
+  assert.equal(wrongSite.reason, "wrong-site");
   assert.equal(disabled.reason, "disabled");
   assert.equal(outsideWindow.reason, "outside-toronto-10am-window");
   assert.equal(calls, 0);
@@ -117,7 +125,10 @@ test("scheduled publisher checks the same day's posts before publishing existing
   const requests = [];
   const fetchImpl = async (url, options) => {
     requests.push({ url: String(url), ...options });
-    if (options.method === "GET") return mockResponse(200, { data: [] });
+    if (options.method === "GET") {
+      assert.equal(new URL(url).pathname, `/v27.0/${PAGE_ID}/posts`);
+      return mockResponse(200, { data: [] });
+    }
     assert.equal(new URL(url).pathname.endsWith(`/${PAGE_ID}/feed`), true);
     assert.equal(options.headers.Authorization, `Bearer ${PAGE_TOKEN}`);
     assert.equal(new URL(url).searchParams.has("access_token"), false);
@@ -132,7 +143,9 @@ test("scheduled publisher checks the same day's posts before publishing existing
   assert.equal(response.postId, `${PAGE_ID}_post_123`);
   assert.equal(requests.length, 2);
   assert.equal(requests[0].method, "GET");
+  assert.equal(new URL(requests[0].url).pathname, `/v27.0/${PAGE_ID}/posts`);
   assert.equal(requests[1].method, "POST");
+  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/feed`);
   assert.equal(requests.every(request => !request.url.includes(PAGE_TOKEN)), true);
 });
 
@@ -257,7 +270,7 @@ test("invalid UAT configuration fails closed before Facebook API calls", async (
   let calls = 0;
   const response = await runWithClaim({
     now: PUBLISH_TIME,
-    env: makeEnv({ SITE_URL: "https://bibleforall.ca" }),
+    env: makeEnv({ FACEBOOK_PAGE_ID: "wrong-page-id" }),
     fetchImpl: async () => { calls += 1; }
   });
   assert.equal(response.status, "failed");
@@ -268,14 +281,22 @@ test("invalid UAT configuration fails closed before Facebook API calls", async (
 test("failure to check for duplicates prevents a post and logs only safe provider diagnostics", async () => {
   const originalError = console.error;
   const logs = [];
-  const fetchImpl = async () => mockResponse(400, {
-    error: { code: 200, message: `permission failure with ${PAGE_TOKEN}` }
-  });
+  const requests = [];
+  const fetchImpl = async (url, options) => {
+    requests.push({ url: String(url), method: options.method });
+    return mockResponse(400, {
+      error: { code: 200, message: `permission failure with ${PAGE_TOKEN}` }
+    });
+  };
   console.error = (...args) => logs.push(args);
   try {
     const response = await runWithClaim({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
     assert.equal(response.status, "failed");
     assert.equal(response.reason, "duplicate-check-failed");
+    assert.deepEqual(requests, [{
+      url: `https://graph.facebook.com/v27.0/${PAGE_ID}/posts?fields=id%2Cmessage%2Ccreated_time%2Cpermalink_url&limit=100`,
+      method: "GET"
+    }]);
     assert.equal(JSON.stringify(logs).includes(PAGE_TOKEN), false);
     assert.equal(JSON.stringify(logs).includes("permission failure"), false);
   } finally {
