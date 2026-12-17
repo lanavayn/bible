@@ -33,7 +33,7 @@ exports.handler = async event => {
       error: "Facebook Page connection settings are missing or invalid.",
       tokenValid: null,
       pageMatches: null,
-      permissions: unavailablePermissions("Facebook Page settings are not configured.")
+      permissions: unknownPermissions("Facebook Page settings are not configured.")
     });
   }
 
@@ -45,7 +45,7 @@ exports.handler = async event => {
       configuredPageId,
       configuredPageIdMatchesExpected: false,
       pageMatches: false,
-      permissions: unavailablePermissions("The configured Page ID does not match the expected Page.")
+      permissions: unknownPermissions("The configured Page ID does not match the expected Page.")
     });
   }
 
@@ -66,7 +66,7 @@ exports.handler = async event => {
         pageMatches: null,
         providerStatus: tokenIdentity.status,
         providerErrorCode: getGraphErrorCode(tokenIdentity.body),
-        permissions: unavailablePermissions("The token identity could not be verified.")
+        permissions: unknownPermissions("The token identity could not be verified.")
       });
     }
 
@@ -122,7 +122,7 @@ exports.handler = async event => {
       tokenValid: null,
       pageMatches: null,
       failure,
-      permissions: unavailablePermissions("The Graph API request could not be completed.")
+      permissions: unknownPermissions("The Graph API request could not be completed.")
     });
   }
 };
@@ -153,13 +153,10 @@ async function graphGet(path, query, accessToken) {
 
 function summarizePermissions(result) {
   if (!result.ok || !Array.isArray(result.body?.data)) {
-    const unsupportedForPageToken = getGraphErrorCode(result.body) === 100;
-    return unavailablePermissions("Meta did not expose token permissions for this Page access token.", {
+    return unknownPermissions("Meta did not expose token permissions for this Page access token.", {
       providerStatus: result.status,
       providerErrorCode: getGraphErrorCode(result.body),
-      ...(unsupportedForPageToken ? {
-        verificationHint: "Meta rejected /me/permissions for this token. Verify granted scopes with /debug_token using the same Meta app, then confirm Page-targeted granular scopes include the expected Page ID."
-      } : {})
+      verificationHint: "Scopes remain unknown because /me/permissions did not return permission data for this Page token. Confirm them with /debug_token for the same app and verify Page-targeted scopes include the expected Page ID."
     });
   }
 
@@ -185,9 +182,9 @@ function summarizePermissions(result) {
   };
 }
 
-function unavailablePermissions(reason, details = {}) {
+function unknownPermissions(reason, details = {}) {
   return {
-    status: "unavailable",
+    status: "unknown",
     requiredForPublishing: Object.fromEntries(EXPECTED_PUBLISHING_PERMISSIONS.map(permission => [permission, "unknown"])),
     allRequiredGranted: null,
     reason,

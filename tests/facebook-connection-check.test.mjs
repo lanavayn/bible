@@ -130,7 +130,7 @@ test("connection check reports a mismatched Page identity without exposing provi
   assert.equal(body.tokenIdentity.id, "999");
   assert.equal(body.pageIdMatches, false);
   assert.equal(body.pageNameMatches, false);
-  assert.equal(body.permissions.status, "unavailable");
+  assert.equal(body.permissions.status, "unknown");
   assert.equal(JSON.stringify(body).includes(PAGE_TOKEN), false);
 });
 
@@ -147,7 +147,7 @@ test("connection check marks publishing permissions unknown when Meta does not e
 
   assert.equal(result.statusCode, 200);
   assert.equal(body.ok, true);
-  assert.equal(body.permissions.status, "unavailable");
+  assert.equal(body.permissions.status, "unknown");
   assert.equal(body.permissions.allRequiredGranted, null);
   assert.equal(body.publishingReady, null);
   assert.match(body.permissions.verificationHint, /\/debug_token/);
@@ -221,7 +221,7 @@ test("connection check handles missing configuration without making external req
 
   assert.equal(result.statusCode, 503);
   assert.equal(body.tokenValid, null);
-  assert.equal(body.permissions.status, "unavailable");
+  assert.equal(body.permissions.status, "unknown");
   assert.equal(calls, 0);
 });
 
