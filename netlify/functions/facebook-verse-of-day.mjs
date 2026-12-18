@@ -4,7 +4,7 @@ import { getStore } from "@netlify/blobs";
 
 const GRAPH_API_BASE = "https://graph.facebook.com/v27.0";
 const EXPECTED_PAGE_ID = "1444739262063340";
-const FACEBOOK_IMAGE_PATH = "/images/facebook/daily-verse-banner-1200x300.jpg";
+const FACEBOOK_IMAGE_PATH = "/images/facebook/daily-verse-banner-1200x240.jpg";
 const TARGET_SITES = Object.freeze({
   "bible-uat": "https://bible-uat.netlify.app",
   "lana-bible-2025": "https://bibleforall.ca"

@@ -9,8 +9,9 @@ test("Production Facebook caption preview loads the current payload and Daily Ve
 
   assert.match(html, /https:\/\/bibleforall\.ca/);
   assert.match(html, /\.netlify\/functions\/daily-verse-json\?lang=en/);
-  assert.match(html, /daily-verse-banner-1200x300\.jpg/);
-  assert.match(html, /width="1200" height="300"/);
+  assert.match(html, /daily-verse-banner-1200x240\.jpg/);
+  assert.match(html, /width="1200" height="240"/);
+  assert.match(html, /aspect-ratio: 5 \/ 1/);
   assert.match(html, /Production caption preview · Daily Verse banner/);
   assert.match(html, /intro\.startsWith\(`\$\{verse\.reference\} — `\)/);
   assert.doesNotMatch(html, /graph\.facebook\.com|access_token|FACEBOOK_PAGE_ACCESS_TOKEN/i);
