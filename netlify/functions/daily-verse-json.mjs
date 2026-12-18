@@ -2,9 +2,21 @@ import notificationCore from "./_daily-verse-notification-core.js";
 
 const { getCurrentDailyVerse } = notificationCore;
 const MAX_FACEBOOK_REFLECTION_LENGTH = 90;
+const MAX_FACEBOOK_INTRO_WORDS = 5;
 
 function normalizeLanguage(value) {
   return String(value || "").trim().toLowerCase() === "ru" ? "ru" : "en";
+}
+
+function buildFacebookVerseIntro(text, reference, language) {
+  const normalizedText = String(text || "").trim().replace(/\s+/g, " ");
+  const words = normalizedText.match(/\S+/gu) || [];
+  let excerpt = normalizedText;
+  if (words.length > MAX_FACEBOOK_INTRO_WORDS) {
+    excerpt = `${words.slice(0, MAX_FACEBOOK_INTRO_WORDS).join(" ").replace(/[\p{P}\p{S}]+$/u, "")}…`;
+  }
+  const heading = language === "ru" ? "Стих дня" : "Daily Verse";
+  return `${heading} — ${reference} — ${excerpt}`;
 }
 
 function buildDailyVerseJson(selection, language, origin) {
@@ -21,7 +33,7 @@ function buildDailyVerseJson(selection, language, origin) {
   const languagePath = language === "ru" ? "/ru/" : "/";
   const baseUrl = origin.replace(/\/+$/, "");
   const verseUrl = `${baseUrl}${languagePath}?day=${encodeURIComponent(selection.day)}`;
-  const heading = language === "ru" ? "Стих дня" : "Verse of the Day";
+  const facebookVerseIntro = buildFacebookVerseIntro(text, reference, language);
   return {
     date: selection.expectedDateKey,
     day: Number(selection.day),
@@ -31,9 +43,11 @@ function buildDailyVerseJson(selection, language, origin) {
     reference,
     verseUrl,
     imageUrl: `${baseUrl}/og-image.png`,
-    facebookPostText: [`${heading} — ${text}`, reference, shortReflection, verseUrl]
-      .filter(Boolean)
-      .join("\n\n")
+    facebookPostText: [
+      `${facebookVerseIntro}\n${verseUrl}`,
+      text,
+      shortReflection
+    ].filter(Boolean).join("\n\n")
   };
 }
 
@@ -64,4 +78,4 @@ export default async function handler(request) {
   });
 }
 
-export { buildDailyVerseJson, normalizeLanguage };
+export { buildDailyVerseJson, buildFacebookVerseIntro, normalizeLanguage };
