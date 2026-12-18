@@ -155,6 +155,8 @@ test("scheduled publisher checks the same day's posts before publishing existing
     assert.equal(options.headers.Authorization, `Bearer ${PAGE_TOKEN}`);
     assert.equal(new URL(url).searchParams.has("access_token"), false);
     assert.equal(new URLSearchParams(options.body).get("message"), expectedMessage);
+    assert.match(expectedMessage.split("\n")[0], /^.+ \d+:\d+(?:-\d+)? — /);
+    assert.ok(expectedMessage.includes(`\n\n${notificationCore.getCurrentDailyVerse(PUBLISH_TIME).verse.text_en}`));
     return mockResponse(200, { id: `${PAGE_ID}_post_123` });
   };
 

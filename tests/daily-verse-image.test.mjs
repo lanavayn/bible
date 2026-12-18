@@ -73,7 +73,17 @@ test("JSON endpoint reuses the static Open Graph image and its post text matches
   assert.equal(json.imageUrl, "https://uat.example/og-image.png");
   assert.equal(json.text, selected.text_ru);
   assert.equal(json.reference, selected.reference_ru);
-  assert.equal(json.facebookPostText, `${json.verseUrl}\n\nСтих дня\n\n${selected.text_ru}\n\n${selected.reference_ru}`);
+  const reflection = typeof selected.interpretation_ru === "string" ? selected.interpretation_ru.trim() : "";
+  const words = selected.text_ru.trim().replace(/\s+/g, " ").match(/\S+/gu) || [];
+  const excerpt = words.length > 5
+    ? `${words.slice(0, 5).join(" ").replace(/[\p{P}\p{S}]+$/u, "")}…`
+    : selected.text_ru.trim().replace(/\s+/g, " ");
+  assert.equal(json.facebookPostText, [
+    `${selected.reference_ru} — ${excerpt}\n${json.verseUrl}`,
+    selected.text_ru,
+    reflection.length <= 90 ? reflection : "",
+  ].filter(Boolean).join("\n\n"));
+  assert.equal(json.facebookPostText.split("\n")[1], json.verseUrl);
   assert.match(json.facebookPostText, new RegExp(`https://uat\\.example/ru/\\?day=${json.day}`));
 });
 
