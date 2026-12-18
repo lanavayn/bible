@@ -43,6 +43,29 @@ function mockResponse(status, body) {
   };
 }
 
+function readJpegDimensions(buffer) {
+  const startOfFrameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+  let offset = 2;
+  while (offset + 4 < buffer.length) {
+    if (buffer[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    while (buffer[offset] === 0xff) offset += 1;
+    const marker = buffer[offset++];
+    if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    const segmentLength = buffer.readUInt16BE(offset);
+    if (startOfFrameMarkers.has(marker)) {
+      return {
+        height: buffer.readUInt16BE(offset + 3),
+        width: buffer.readUInt16BE(offset + 5)
+      };
+    }
+    offset += segmentLength;
+  }
+  return null;
+}
+
 function getExpectedMessage(now = PUBLISH_TIME, siteUrl = SITE_URL) {
   const selection = notificationCore.getCurrentDailyVerse(now);
   return buildDailyVerseJson(selection, "en", siteUrl).facebookPostText;
@@ -82,13 +105,13 @@ test("UAT URL check accepts the UAT host and rejects Production", () => {
   assert.equal(getTargetSiteUrl("bibleforall", PRODUCTION_SITE_URL), null);
 });
 
-test("Facebook daily image is a 1200x630 repository PNG within Meta's 10MB upload limit", async () => {
-  const image = await readFile(new URL("../images/facebook/daily-verse-wide.png", import.meta.url));
-  assert.equal(FACEBOOK_IMAGE_PATH, "/images/facebook/daily-verse-wide.png");
-  assert.deepEqual([...image.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
-  assert.equal(image.readUInt32BE(16), 1200);
-  assert.equal(image.readUInt32BE(20), 630);
-  assert.ok(image.length > 0 && image.length <= 10 * 1024 * 1024);
+test("Facebook daily image is a 1200x630 repository JPEG compatible with Page Photos", async () => {
+  const image = await readFile(new URL("../images/facebook/daily-verse-wide.jpg", import.meta.url));
+  assert.equal(FACEBOOK_IMAGE_PATH, "/images/facebook/daily-verse-wide.jpg");
+  assert.deepEqual([...image.subarray(0, 3)], [0xff, 0xd8, 0xff]);
+  assert.deepEqual(readJpegDimensions(image), { width: 1200, height: 630 });
+  assert.ok(image.length > 0 && image.length < 1024 * 1024);
+  assert.ok(image.length <= 10 * 1024 * 1024);
 });
 
 test("handler leaves automatic publication disabled by default", async () => {
