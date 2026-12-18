@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import notificationCore from "../netlify/functions/_daily-verse-notification-core.js";
 import { buildDailyVerseJson } from "../netlify/functions/daily-verse-json.mjs";
 import handler, {
+  FACEBOOK_IMAGE_PATH,
   config,
   getTargetSiteUrl,
   getTorontoDateTime,
@@ -41,9 +43,9 @@ function mockResponse(status, body) {
   };
 }
 
-function getExpectedMessage(now = PUBLISH_TIME) {
+function getExpectedMessage(now = PUBLISH_TIME, siteUrl = SITE_URL) {
   const selection = notificationCore.getCurrentDailyVerse(now);
-  return buildDailyVerseJson(selection, "en", SITE_URL).facebookPostText;
+  return buildDailyVerseJson(selection, "en", siteUrl).facebookPostText;
 }
 
 function runWithClaim(options = {}) {
@@ -78,6 +80,13 @@ test("UAT URL check accepts the UAT host and rejects Production", () => {
   assert.equal(getTargetSiteUrl(PRODUCTION_SITE_NAME, PRODUCTION_SITE_URL), PRODUCTION_SITE_URL);
   assert.equal(getTargetSiteUrl(PRODUCTION_SITE_NAME, "https://bible-uat.netlify.app"), null);
   assert.equal(getTargetSiteUrl("bibleforall", PRODUCTION_SITE_URL), null);
+});
+
+test("Facebook daily image is a valid repository PNG within Meta's 10MB upload limit", async () => {
+  const image = await readFile(new URL("../images/facebook/daily-verse.png", import.meta.url));
+  assert.equal(FACEBOOK_IMAGE_PATH, "/images/facebook/daily-verse.png");
+  assert.deepEqual([...image.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.ok(image.length > 0 && image.length <= 10 * 1024 * 1024);
 });
 
 test("handler leaves automatic publication disabled by default", async () => {
@@ -142,7 +151,7 @@ test("missing autopublish flag on the Production target also fails closed before
   assert.equal(calls, 0);
 });
 
-test("scheduled publisher checks the same day's posts before publishing existing facebookPostText", async () => {
+test("scheduled publisher checks /posts then publishes the existing caption with the daily image", async () => {
   const expectedMessage = getExpectedMessage();
   const requests = [];
   const fetchImpl = async (url, options) => {
@@ -151,11 +160,15 @@ test("scheduled publisher checks the same day's posts before publishing existing
       assert.equal(new URL(url).pathname, `/v27.0/${PAGE_ID}/posts`);
       return mockResponse(200, { data: [] });
     }
-    assert.equal(new URL(url).pathname.endsWith(`/${PAGE_ID}/feed`), true);
+    assert.equal(new URL(url).pathname, `/v27.0/${PAGE_ID}/photos`);
     assert.equal(options.headers.Authorization, `Bearer ${PAGE_TOKEN}`);
     assert.equal(new URL(url).searchParams.has("access_token"), false);
-    assert.equal(new URLSearchParams(options.body).get("message"), expectedMessage);
-    return mockResponse(200, { id: `${PAGE_ID}_post_123` });
+    const params = new URLSearchParams(options.body);
+    assert.equal(params.get("url"), `${SITE_URL}${FACEBOOK_IMAGE_PATH}`);
+    assert.equal(params.get("caption"), expectedMessage);
+    assert.equal(params.get("caption").includes("Verse of the Day"), true);
+    assert.equal(params.get("published"), "true");
+    return mockResponse(200, { id: `${PAGE_ID}_photo_123`, post_id: `${PAGE_ID}_post_123` });
   };
 
   const response = await runWithClaim({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
@@ -167,7 +180,7 @@ test("scheduled publisher checks the same day's posts before publishing existing
   assert.equal(requests[0].method, "GET");
   assert.equal(new URL(requests[0].url).pathname, `/v27.0/${PAGE_ID}/posts`);
   assert.equal(requests[1].method, "POST");
-  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/feed`);
+  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/photos`);
   assert.equal(requests.every(request => !request.url.includes(PAGE_TOKEN)), true);
 });
 
@@ -179,8 +192,12 @@ test("production target keeps the same schedule and builds the Verse link on bib
   const fetchImpl = async (url, options) => {
     requests.push({ url: String(url), ...options });
     if (options.method === "GET") return mockResponse(200, { data: [] });
-    assert.equal(new URLSearchParams(options.body).get("message"), expectedMessage);
-    return mockResponse(200, { id: "mock-production-post" });
+    const params = new URLSearchParams(options.body);
+    assert.equal(new URL(url).pathname, `/v27.0/${PAGE_ID}/photos`);
+    assert.equal(params.get("url"), `${PRODUCTION_SITE_URL}${FACEBOOK_IMAGE_PATH}`);
+    assert.equal(params.get("caption"), expectedMessage);
+    assert.equal(params.get("published"), "true");
+    return mockResponse(200, { id: "mock-production-photo", post_id: "mock-production-post" });
   };
   const response = await runWithClaim({ now: PUBLISH_TIME, env: makeProductionEnv(), fetchImpl });
 
@@ -189,7 +206,7 @@ test("production target keeps the same schedule and builds the Verse link on bib
   assert.equal(expectedMessage.includes(SITE_URL), false);
   assert.equal(requests.length, 2);
   assert.equal(new URL(requests[0].url).pathname, `/v27.0/${PAGE_ID}/posts`);
-  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/feed`);
+  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/photos`);
 });
 
 test("duplicate from today is skipped and an identical post from an earlier day does not block today's post", async () => {

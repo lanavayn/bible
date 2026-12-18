@@ -4,6 +4,7 @@ import { getStore } from "@netlify/blobs";
 
 const GRAPH_API_BASE = "https://graph.facebook.com/v27.0";
 const EXPECTED_PAGE_ID = "1444739262063340";
+const FACEBOOK_IMAGE_PATH = "/images/facebook/daily-verse.png";
 const TARGET_SITES = Object.freeze({
   "bible-uat": "https://bible-uat.netlify.app",
   "lana-bible-2025": "https://bibleforall.ca"
@@ -85,19 +86,24 @@ async function runFacebookVerseOfDay({
     }
 
     phase = "publish";
-    const response = await fetchImpl(`${GRAPH_API_BASE}/${configuredPageId}/feed`, {
+    const response = await fetchImpl(`${GRAPH_API_BASE}/${configuredPageId}/photos`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${pageToken}`,
         Accept: "application/json",
         "Content-Type": "application/x-www-form-urlencoded"
       },
-      body: new URLSearchParams({ message: post.facebookPostText }),
+      body: new URLSearchParams({
+        url: new URL(FACEBOOK_IMAGE_PATH, siteUrl).toString(),
+        caption: post.facebookPostText,
+        published: "true"
+      }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       redirect: "error"
     });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok || typeof body.id !== "string") {
+    const publishedPostId = typeof body.post_id === "string" ? body.post_id : body.id;
+    if (!response.ok || typeof publishedPostId !== "string") {
       console.error("[Facebook Verse of the Day] Facebook rejected the post.", {
         phase,
         providerStatus: response.status,
@@ -106,7 +112,7 @@ async function runFacebookVerseOfDay({
       return result("failed", "facebook-post-rejected", torontoTime.date);
     }
 
-    return { ...result("published", null, torontoTime.date), postId: body.id };
+    return { ...result("published", null, torontoTime.date), postId: publishedPostId };
   } catch (error) {
     console.error("[Facebook Verse of the Day] Graph API request failed.", {
       phase,
@@ -205,6 +211,7 @@ function result(status, reason, date) {
 }
 
 export {
+  FACEBOOK_IMAGE_PATH,
   findExistingPost,
   getTorontoDateTime,
   getTargetSiteUrl,
