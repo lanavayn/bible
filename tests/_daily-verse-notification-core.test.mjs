@@ -38,6 +38,98 @@ function makeTorontoNoonUtc(dateKey) {
 
 test.afterEach(resetEnv);
 
+test("OneSignal notification diagnostics retain status and counts without logging identifiers or response bodies", async () => {
+  const env = {
+    ONESIGNAL_APP_ID: "onesignal-app-id-test-only",
+    ONESIGNAL_REST_API_KEY: "onesignal-rest-key-test-only",
+    DAILY_VERSE_SCHEDULE_ENABLED: "true",
+    SITE_URL: "https://example.test"
+  };
+  const oldFetch = globalThis.fetch;
+  const oldConsole = { info: console.info, warn: console.warn, error: console.error };
+  const logs = [];
+  const oldEnv = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
+  let fetchCount = 0;
+
+  Object.assign(process.env, env);
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    return fetchCount === 1
+      ? new Response(JSON.stringify({ id: "notification-id-private", recipients: 9, providerMarker: "full-post-response-private" }), { status: 200 })
+      : new Response(JSON.stringify({ successful: 8, failed: 1, deliveryMarker: "full-delivery-response-private" }), { status: 200 });
+  };
+  for (const level of Object.keys(oldConsole)) console[level] = (...args) => logs.push([level, ...args]);
+
+  try {
+    const result = await core.sendDailyVerseNotification({
+      source: "scheduled",
+      language: "en",
+      now: "2026-09-06T14:00:00.000Z"
+    });
+    const output = JSON.stringify({ result, logs });
+
+    assert.equal(result.oneSignalHttpStatus, 200);
+    assert.equal(result.recipientCount, 9);
+    assert.equal(result.oneSignalDelivery.successful, 8);
+    assert.equal(result.oneSignalDelivery.failed, 1);
+    assert.equal(fetchCount, 2);
+    assert.doesNotMatch(output, /onesignal-app-id-test-only|onesignal-rest-key-test-only|notification-id-private|full-post-response-private|full-delivery-response-private|rawResponseText|oneSignalRawResponseText/);
+    assert.match(output, /onesignal_publish/);
+    assert.match(output, /delivery_lookup/);
+    assert.match(output, /"recipientCount":9/);
+  } finally {
+    globalThis.fetch = oldFetch;
+    Object.assign(console, oldConsole);
+    for (const [key, value] of Object.entries(oldEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("OneSignal rejection logs safe provider status and code without the response body", async () => {
+  const env = {
+    ONESIGNAL_APP_ID: "onesignal-app-id-test-only",
+    ONESIGNAL_REST_API_KEY: "onesignal-rest-key-test-only",
+    DAILY_VERSE_SCHEDULE_ENABLED: "true",
+    SITE_URL: "https://example.test"
+  };
+  const oldFetch = globalThis.fetch;
+  const oldConsole = { info: console.info, warn: console.warn, error: console.error };
+  const logs = [];
+  const oldEnv = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
+  globalThis.fetch = async () => new Response(JSON.stringify({ errors: [{ code: "quota-9", title: "private-provider-response" }] }), { status: 400 });
+  for (const level of Object.keys(oldConsole)) console[level] = (...args) => logs.push([level, ...args]);
+  Object.assign(process.env, env);
+
+  try {
+    await assert.rejects(
+      core.sendDailyVerseNotification({
+        source: "scheduled",
+        language: "en",
+        now: "2026-09-06T14:00:00.000Z"
+      }),
+      error => error.statusCode === 502
+        && error.phase === "onesignal_publish"
+        && error.providerStatus === 400
+        && error.providerErrorCode === "quota-9"
+        && !("body" in error)
+    );
+    const output = JSON.stringify(logs);
+    assert.match(output, /onesignal_publish/);
+    assert.match(output, /"status":400/);
+    assert.match(output, /quota-9/);
+    assert.doesNotMatch(output, /onesignal-app-id-test-only|onesignal-rest-key-test-only|private-provider-response|rawOneSignalResponseText|oneSignalResponse/);
+  } finally {
+    globalThis.fetch = oldFetch;
+    Object.assign(console, oldConsole);
+    for (const [key, value] of Object.entries(oldEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 test("approved rotation accepts repeated verses and reports its configured positions", () => {
   const validation = selector.validateRotationConfig(rotationConfig);
   const verseIds = rotationConfig.slots.filter(Number.isInteger);

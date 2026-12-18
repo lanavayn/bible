@@ -8,6 +8,8 @@ exports.handler = async event => {
     return jsonResponse(405, { error: "Method not allowed." });
   }
 
+  let phase = "configuration";
+
   try {
     const payload = parseJsonBody(event.body);
     const subscriptionId = normalizeUuid(payload.subscription_id);
@@ -29,22 +31,20 @@ exports.handler = async event => {
       feature,
       language,
       enabled,
-      identifierType: "subscription_id",
-      appIdMasked: maskValue(appId),
-      subscriptionIdMasked: maskValue(subscriptionId),
       identityEndpoint: "GET /apps/{app_id}/subscriptions/{subscription_id}/user/identity"
     });
 
+    phase = "token_identity";
     const identityResult = await fetchSubscriptionIdentityWithRetry({ appId, restApiKey, subscriptionId });
 
     if (identityResult.status === 404) {
       return jsonResponse(404, {
         ok: false,
         error: "OneSignal subscription identity remained unresolved after bounded propagation retries.",
-        identifierType: "subscription_id",
+        phase,
         endpoint: "GET /apps/{app_id}/subscriptions/{subscription_id}/user/identity",
         identityStatus: identityResult.status,
-        identityResponse: identityResult.body,
+        providerErrorCode: identityResult.providerErrorCode,
         attempts: identityResult.attempts
       });
     }
@@ -53,10 +53,10 @@ exports.handler = async event => {
       return jsonResponse(502, {
         ok: false,
         error: `OneSignal identity lookup failed with ${identityResult.status}.`,
-        identifierType: "subscription_id",
+        phase,
         endpoint: "GET /apps/{app_id}/subscriptions/{subscription_id}/user/identity",
         identityStatus: identityResult.status,
-        identityResponse: identityResult.body
+        providerErrorCode: identityResult.providerErrorCode
       });
     }
 
@@ -66,28 +66,30 @@ exports.handler = async event => {
       return jsonResponse(502, {
         ok: false,
         error: "OneSignal identity lookup did not return a valid onesignal_id.",
-        identifierType: "subscription_id",
+        phase,
         endpoint: "GET /apps/{app_id}/subscriptions/{subscription_id}/user/identity",
         identityStatus: identityResult.status,
-        identityResponse: identityResult.body
+        providerErrorCode: identityResult.providerErrorCode
       });
     }
 
     const tags = buildWhitelistedTags(feature, language, enabled);
+    phase = "update_tags";
     const updateResult = await updateOneSignalUserTags({ appId, restApiKey, oneSignalId, subscriptionId, tags });
 
     if (updateResult.status !== 202) {
       return jsonResponse(502, {
         ok: false,
         error: "OneSignal tag update failed.",
-        identifierType: "onesignal_id",
+        phase,
         endpoint: "PATCH /apps/{app_id}/users/by/onesignal_id/{onesignal_id}",
         identityStatus: identityResult.status,
         updateStatus: updateResult.status,
-        updateResponse: updateResult.body
+        providerErrorCode: updateResult.providerErrorCode
       });
     }
 
+    phase = "confirm_subscription";
     const subscriptionResult = await confirmOneSignalSubscription({
       appId,
       restApiKey,
@@ -100,7 +102,7 @@ exports.handler = async event => {
       return jsonResponse(409, {
         ok: false,
         error: "OneSignal created the Subscription record, but did not confirm it as active.",
-        identifierType: "subscription_id",
+        phase,
         endpoint: "GET /apps/{app_id}/users/by/onesignal_id/{onesignal_id}",
         subscription: subscriptionResult.subscription,
         attempts: subscriptionResult.attempts
@@ -111,13 +113,11 @@ exports.handler = async event => {
       feature,
       language,
       enabled,
-      appIdMasked: maskValue(appId),
-      subscriptionIdMasked: maskValue(subscriptionId),
-      oneSignalIdMasked: maskValue(oneSignalId),
       tags,
       identityStatus: identityResult.status,
       identityAttempts: identityResult.attempts,
       updateStatus: updateResult.status,
+      providerErrorCode: updateResult.providerErrorCode,
       subscriptionActive: subscriptionResult.active,
       subscriptionStatus: subscriptionResult.subscription
     });
@@ -125,21 +125,28 @@ exports.handler = async event => {
     return jsonResponse(200, {
       ok: true,
       tags,
+      phase: "complete",
       identityStatus: identityResult.status,
       identityAttempts: identityResult.attempts,
       updateStatus: updateResult.status,
-      updateResponse: updateResult.body,
+      providerErrorCode: updateResult.providerErrorCode,
       subscriptionActive: subscriptionResult.active,
       subscription: subscriptionResult.subscription
     });
   } catch (error) {
     console.error("[Bible for All] OneSignal tag update failed.", {
-      message: error.message,
-      stack: error.stack
+      phase,
+      failure: error.statusCode ? "configuration_or_validation" : "provider_request_failed",
+      statusCode: Number.isInteger(error.statusCode) ? error.statusCode : 502,
+      providerStatus: Number.isInteger(error.providerStatus) ? error.providerStatus : null,
+      providerErrorCode: normalizeProviderErrorCode(error.providerErrorCode)
     });
 
-    return jsonResponse(error.statusCode || 500, {
-      error: error.message
+    return jsonResponse(error.statusCode || 502, {
+      error: "OneSignal tag update failed.",
+      phase,
+      providerStatus: Number.isInteger(error.providerStatus) ? error.providerStatus : null,
+      providerErrorCode: normalizeProviderErrorCode(error.providerErrorCode)
     });
   }
 };
@@ -187,16 +194,13 @@ async function fetchSubscriptionIdentity({ appId, restApiKey, subscriptionId, at
   const result = await parseOneSignalResponse(response);
 
   console.info("[Bible for All] OneSignal identity lookup response.", {
+    phase: "token_identity",
     status: result.status,
     ok: result.ok,
     attempt,
     totalAttempts,
-    appIdMasked: maskValue(appId),
-    identifierType: "subscription_id",
+    providerErrorCode: result.providerErrorCode,
     endpoint: "GET /apps/{app_id}/subscriptions/{subscription_id}/user/identity",
-    subscriptionIdMasked: maskValue(subscriptionId),
-    rawResponseText: result.rawText,
-    response: result.body
   });
 
   return result;
@@ -222,12 +226,11 @@ async function updateOneSignalUserTags({ appId, restApiKey, oneSignalId, subscri
   const result = await parseOneSignalResponse(response);
 
   console.info("[Bible for All] OneSignal user tag update response.", {
+    phase: "update_tags",
     status: result.status,
     ok: result.ok,
-    oneSignalIdMasked: maskValue(oneSignalId),
-    subscriptionIdMasked: maskValue(subscriptionId),
-    rawResponseText: result.rawText,
-    response: result.body
+    providerErrorCode: result.providerErrorCode,
+    endpoint: "PATCH /apps/{app_id}/users/by/onesignal_id/{onesignal_id}"
   });
 
   return result;
@@ -248,13 +251,12 @@ async function confirmOneSignalSubscription({ appId, restApiKey, oneSignalId, su
     const active = isActiveSubscription(subscription);
 
     console.info("[Bible for All] OneSignal subscription confirmation.", {
+      phase: "confirm_subscription",
       attempt: index + 1,
       totalAttempts: IDENTITY_RETRY_DELAYS_MS.length,
-      appIdMasked: maskValue(appId),
-      oneSignalIdMasked: maskValue(oneSignalId),
-      subscriptionIdMasked: maskValue(subscriptionId),
       endpoint: "GET /apps/{app_id}/users/by/onesignal_id/{onesignal_id}",
       httpStatus: latest.status,
+      providerErrorCode: latest.providerErrorCode,
       subscription,
       active
     });
@@ -289,7 +291,6 @@ async function fetchOneSignalUser({ appId, restApiKey, oneSignalId }) {
 function summarizeSubscription(subscription) {
   if (!subscription) return null;
   return {
-    id: subscription.id || null,
     type: subscription.type || null,
     enabled: subscription.enabled === true,
     notification_types: Number.isFinite(subscription.notification_types)
@@ -321,9 +322,20 @@ async function parseOneSignalResponse(response) {
   return {
     status: response.status,
     ok: response.ok,
-    rawText,
-    body
+    body,
+    providerErrorCode: extractProviderErrorCode(body)
   };
+}
+
+function extractProviderErrorCode(body) {
+  const value = body?.errors?.[0]?.code ?? body?.error?.code ?? body?.code ?? null;
+  return normalizeProviderErrorCode(value);
+}
+
+function normalizeProviderErrorCode(value) {
+  if (Number.isInteger(value)) return value;
+  if (typeof value === "string" && /^[A-Za-z0-9_-]{1,24}$/.test(value)) return value;
+  return null;
 }
 
 function buildWhitelistedTags(feature, language, enabled) {
@@ -379,10 +391,4 @@ function jsonResponse(statusCode, body) {
     },
     body: JSON.stringify(body)
   };
-}
-
-function maskValue(value = "") {
-  if (!value) return "";
-  if (value.length <= 8) return `${value.slice(0, 2)}...${value.slice(-2)}`;
-  return `${value.slice(0, 8)}...${value.slice(-4)}`;
 }

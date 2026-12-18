@@ -49,6 +49,11 @@ test("privacy pages describe project integrations, operator, retention, and dele
   assert.match(ru, /Google предлагает срок два или четырнадцать месяцев/);
   assert.match(en, /inactive for 18 months/);
   assert.match(ru, /после 18 месяцев бездействия/);
+  assert.match(en, /do not include subscriber identifiers, notification tokens, or complete API response bodies/);
+  assert.match(ru, /не содержат идентификаторов подписчиков, токенов уведомлений и полных ответов API/);
+  assert.match(en, /does not set an automatic deletion schedule/);
+  assert.match(ru, /не задаёт автоматический график удаления/);
+  assert.doesNotMatch(en + ru, /store.*12 months|хранить.*12 месяцев/i);
 });
 
 test("Comments forms accept a privacy request and an email address for replies in both languages", async () => {

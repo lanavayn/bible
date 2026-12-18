@@ -372,7 +372,6 @@ async function sendDailyVerseNotification(options = {}) {
   const scheduleEnabled = isScheduledSendingEnabled();
   const credentialContext = {
     source,
-    appIdMasked: maskValue(appId),
     appIdEnvName: "ONESIGNAL_APP_ID",
     restApiKeyEnvName: "ONESIGNAL_REST_API_KEY",
     hasAppId: Boolean(appId),
@@ -505,14 +504,22 @@ async function sendDailyVerseNotification(options = {}) {
     language: normalizedLanguage
   });
 
-  const response = await fetch(ONESIGNAL_NOTIFICATION_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Authorization": `Key ${requireEnv("ONESIGNAL_REST_API_KEY")}`,
-      "Content-Type": "application/json; charset=utf-8"
-    },
-    body: JSON.stringify(payload)
-  });
+  let response;
+  try {
+    response = await fetch(ONESIGNAL_NOTIFICATION_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Authorization": `Key ${requireEnv("ONESIGNAL_REST_API_KEY")}`,
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    const error = new Error("OneSignal notification request failed.");
+    error.statusCode = 502;
+    error.phase = "onesignal_publish";
+    throw error;
+  }
 
   const responseText = await response.text();
   let body;
@@ -520,22 +527,25 @@ async function sendDailyVerseNotification(options = {}) {
   try {
     body = responseText ? JSON.parse(responseText) : {};
   } catch {
-    body = { raw: responseText };
+    body = {};
   }
+  const providerErrorCode = extractProviderErrorCode(body);
 
   console.info("[Bible for All] OneSignal notification response received.", {
+    phase: "onesignal_publish",
     status: response.status,
     ok: response.ok,
     language: normalizedLanguage,
     recipientCount: body?.recipients ?? body?.total_count ?? null,
-    rawOneSignalResponseText: responseText,
-    oneSignalResponse: body
+    providerErrorCode
   });
 
   if (!response.ok) {
-    const error = new Error(`OneSignal send failed with ${response.status}.`);
-    error.statusCode = response.status;
-    error.body = body;
+    const error = new Error("OneSignal notification request was rejected.");
+    error.statusCode = 502;
+    error.providerStatus = response.status;
+    error.providerErrorCode = providerErrorCode;
+    error.phase = "onesignal_publish";
     throw error;
   }
 
@@ -553,8 +563,7 @@ async function sendDailyVerseNotification(options = {}) {
     idempotency_key: payload.idempotency_key,
     credentialContext,
     oneSignalHttpStatus: response.status,
-    oneSignalRawResponseText: responseText,
-    oneSignal: body,
+    providerErrorCode,
     recipientCount: body?.recipients ?? body?.total_count ?? null,
     oneSignalDelivery: deliveryResult
   };
@@ -565,12 +574,17 @@ async function viewOneSignalNotification(notificationId) {
 
   const appId = requireEnv("ONESIGNAL_APP_ID");
   const viewUrl = `${ONESIGNAL_NOTIFICATION_VIEW_ENDPOINT}/${encodeURIComponent(notificationId)}?app_id=${encodeURIComponent(appId)}`;
-  const response = await fetch(viewUrl, {
-    method: "GET",
-    headers: {
-      "Authorization": `Key ${requireEnv("ONESIGNAL_REST_API_KEY")}`
-    }
-  });
+  let response;
+  try {
+    response = await fetch(viewUrl, {
+      method: "GET",
+      headers: {
+        "Authorization": `Key ${requireEnv("ONESIGNAL_REST_API_KEY")}`
+      }
+    });
+  } catch {
+    return { httpStatus: null, providerErrorCode: null, lookupFailed: true };
+  }
 
   const responseText = await response.text();
   let body;
@@ -578,22 +592,31 @@ async function viewOneSignalNotification(notificationId) {
   try {
     body = responseText ? JSON.parse(responseText) : {};
   } catch {
-    body = { raw: responseText };
+    body = {};
   }
+  const providerErrorCode = extractProviderErrorCode(body);
 
   console.info("[Bible for All] OneSignal delivery lookup response received.", {
+    phase: "delivery_lookup",
     status: response.status,
     ok: response.ok,
-    notificationId,
-    rawOneSignalDeliveryResponseText: responseText,
-    oneSignalDeliveryResponse: body
+    providerErrorCode
   });
 
   return {
     httpStatus: response.status,
-    rawResponseText: responseText,
-    response: body
+    providerErrorCode,
+    successful: Number.isFinite(body?.successful) ? body.successful : null,
+    failed: Number.isFinite(body?.failed) ? body.failed : null,
+    converted: Number.isFinite(body?.converted) ? body.converted : null
   };
+}
+
+function extractProviderErrorCode(body) {
+  const value = body?.errors?.[0]?.code ?? body?.error?.code ?? body?.code ?? null;
+  if (Number.isInteger(value)) return value;
+  if (typeof value === "string" && /^[A-Za-z0-9_-]{1,24}$/.test(value)) return value;
+  return null;
 }
 
 function requireEnv(name) {
