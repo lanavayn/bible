@@ -22,7 +22,7 @@ test("English and Russian privacy pages are public static documents with recipro
   assert.doesNotMatch(en + ru, /bible-uat\.netlify\.app\/comments|bible-uat\.netlify\.app\/ru\/comments/i);
 });
 
-test("privacy pages describe only integrations and fields present in this project", async () => {
+test("privacy pages describe project integrations, operator, retention, and deletion process", async () => {
   const en = await read("../privacy-policy.html");
   const ru = await read("../ru/privacy-policy.html");
 
@@ -31,16 +31,27 @@ test("privacy pages describe only integrations and fields present in this projec
     assert.match(html, /Google Analytics/);
     assert.match(html, /OneSignal/);
     assert.match(html, /Bible for All - Daily Verse/);
-    assert.match(html, /does not set an automatic deletion schedule|не задан автоматический график удаления/);
+    assert.match(html, /Netlify Forms/);
+    assert.match(html, /feedback-vote/);
+    assert.match(html, /Bible Question/);
+    assert.match(html, /OneSignal/);
     assert.match(html, /id="data-deletion"/);
     assert.doesNotMatch(html, /Meta data-deletion callback|instructions URL|intended to provide public data-deletion instructions|callback-адреса Meta|предназначен для публикации инструкций по удалению данных Meta/i);
   }
 
-  assert.match(en, /If you would like a reply, include your email address in the optional email field/);
-  assert.match(ru, /Если вы хотите получить ответ, укажите адрес электронной почты в необязательном поле email/);
+  assert.match(en, /operator is Lana Vayner/);
+  assert.match(ru, /Оператор сайта — Lana Vayner/);
+  assert.match(en, /respond within 30 days/);
+  assert.match(ru, /ответит в течение 30 дней/);
+  assert.match(en, /To receive a reply, leave your email address/);
+  assert.match(ru, /Чтобы получить ответ, укажите адрес электронной почты/);
+  assert.match(en, /Google offers a two- or fourteen-month setting/);
+  assert.match(ru, /Google предлагает срок два или четырнадцать месяцев/);
+  assert.match(en, /inactive for 18 months/);
+  assert.match(ru, /после 18 месяцев бездействия/);
 });
 
-test("Comments forms accept a privacy request and an optional reply email in both languages", async () => {
+test("Comments forms accept a privacy request and an email address for replies in both languages", async () => {
   const en = await read("../comments.html");
   const ru = await read("../ru/comments.html");
 
