@@ -466,74 +466,118 @@
           }
         ]
       },
-
-{
-  "id": "question-day-129",
-  "day": 129,
-  "topic_ru": "Истинная вера",
-  "topic_en": "True Faith",
-  "question_ru": "Достаточно ли просто верить в существование Бога?",
-  "question_en": "Is It Enough to Simply Believe That God Exists?",
-  "reference_ru": "Иакова 2:19",
-  "reference_en": "James 2:19",
-  "text_ru": "Ты веруешь, что Бог един: хорошо делаешь; и бесы веруют, и трепещут.",
-  "text_en": "You believe that God is one. You do well. The demons also believe, and shudder.",
-  "verse_ref": {
-    "book": "James",
-    "chapter": 2,
-    "verse": "19"
-  },
-  "answer_ru": "Недостаточно просто верить в существование Бога. Спасение возможно только через Иисуса Христа.",
-  "answer_en": "Simply believing that God exists is not enough. Salvation is possible only through Jesus Christ.",
-  "reflection_ru": "Библия учит, что недостаточно просто признавать существование Бога. Необходимо уверовать в Иисуса Христа, покаяться и принять крещение.",
-  "reflection_en": "The Bible teaches that simply acknowledging God's existence is not enough. We must believe in Jesus Christ, repent, and be baptized.",
-  "related": [
-    {
-      "reference_ru": "Иоанна 14:6",
-      "reference_en": "John 14:6",
-      "text_ru": "Иисус сказал ему: Я есмь путь и истина и жизнь; никто не приходит к Отцу, как только через Меня.",
-      "text_en": "Jesus said to him, “I am the way, the truth, and the life. No one comes to the Father, except through me.”",
-      "verse_ref": {
-        "book": "John",
-        "chapter": 14,
-        "verse": "6"
+      {
+        "id": "question-day-129",
+        "day": 129,
+        "topic_ru": "Истинная вера",
+        "topic_en": "True Faith",
+        "question_ru": "Достаточно ли просто верить в существование Бога?",
+        "question_en": "Is It Enough to Simply Believe That God Exists?",
+        "reference_ru": "Иакова 2:19",
+        "reference_en": "James 2:19",
+        "text_ru": "Ты веруешь, что Бог един: хорошо делаешь; и бесы веруют, и трепещут.",
+        "text_en": "You believe that God is one. You do well. The demons also believe, and shudder.",
+        "verse_ref": {
+          "book": "James",
+          "chapter": 2,
+          "verse": "19"
+        },
+        "answer_ru": "Недостаточно просто верить в существование Бога. Спасение возможно только через Иисуса Христа.",
+        "answer_en": "Simply believing that God exists is not enough. Salvation is possible only through Jesus Christ.",
+        "reflection_ru": "Библия учит, что недостаточно просто признавать существование Бога. Необходимо уверовать в Иисуса Христа, покаяться и принять крещение.",
+        "reflection_en": "The Bible teaches that simply acknowledging God's existence is not enough. We must believe in Jesus Christ, repent, and be baptized.",
+        "related": [
+          {
+            "reference_ru": "Иоанна 14:6",
+            "reference_en": "John 14:6",
+            "text_ru": "Иисус сказал ему: Я есмь путь и истина и жизнь; никто не приходит к Отцу, как только через Меня.",
+            "text_en": "Jesus said to him, “I am the way, the truth, and the life. No one comes to the Father, except through me.”",
+            "verse_ref": {
+              "book": "John",
+              "chapter": 14,
+              "verse": "6"
+            }
+          },
+          {
+            "reference_ru": "Деяния 2:38",
+            "reference_en": "Acts 2:38",
+            "text_ru": "Пётр же сказал им: покайтесь, и да крестится каждый из вас во имя Иисуса Христа для прощения грехов; и получите дар Святого Духа.",
+            "text_en": "Peter said to them, “Repent, and be baptized, every one of you, in the name of Jesus Christ for the forgiveness of sins, and you will receive the gift of the Holy Spirit.”",
+            "verse_ref": {
+              "book": "Acts",
+              "chapter": 2,
+              "verse": "38"
+            }
+          },
+          {
+            "reference_ru": "Римлянам 10:9–10",
+            "reference_en": "Romans 10:9–10",
+            "text_ru": "Ибо если устами твоими будешь исповедовать Иисуса Господом и сердцем твоим веровать, что Бог воскресил Его из мёртвых, то спасёшься, потому что сердцем веруют к праведности, а устами исповедуют ко спасению.",
+            "text_en": "That if you will confess with your mouth that Jesus is Lord, and believe in your heart that God raised him from the dead, you will be saved. For with the heart, one believes unto righteousness; and with the mouth confession is made unto salvation.",
+            "verse_ref": {
+              "book": "Romans",
+              "chapter": 10,
+              "verse": "9-10"
+            }
+          },
+          {
+            "reference_ru": "Евреям 10:24–25",
+            "reference_en": "Hebrews 10:24–25",
+            "text_ru": "Будем внимательны друг ко другу, поощряя к любви и добрым делам. Не будем оставлять собрания своего, как есть у некоторых обычай; но будем увещевать друг друга, и тем более, чем более усматриваете приближение дня оного.",
+            "text_en": "Let’s consider how to provoke one another to love and good works, not forsaking our own assembling together, as the custom of some is, but exhorting one another, and so much the more as you see the Day approaching.",
+            "verse_ref": {
+              "book": "Hebrews",
+              "chapter": 10,
+              "verse": "24-25"
+            }
+          }
+        ]
+      },
+      {
+        "id": "question-day-130",
+        "day": 130,
+        "topic_ru": "Божье наказание",
+        "topic_en": "God's Discipline",
+        "question_ru": "Может ли Господь наказывать Своих детей?",
+        "question_en": "Can the Lord Discipline His Children?",
+        "reference_ru": "Притчи 3:11–12",
+        "reference_en": "Proverbs 3:11–12",
+        "text_ru": "Наказания Господня, сын мой, не отвергай, и не тяготись обличением Его; ибо кого любит Господь, того наказывает и благоволит к тому, как отец к сыну своему.",
+        "text_en": "My son, don’t despise the LORD’s discipline, neither be weary of his correction; for whom the LORD loves, he corrects, even as a father reproves the son in whom he delights.",
+        "verse_ref": {
+          "book": "Proverbs",
+          "chapter": 3,
+          "verse": "11-12"
+        },
+        "answer_ru": "Бог наказывает своих детей из любви, чтобы направить на верный путь.",
+        "answer_en": "God disciplines His children out of love to guide them onto the right path.",
+        "reflection_ru": "Бог наказывает своих детей из любви, чтобы направить на верный путь.",
+        "reflection_en": "God disciplines His children out of love to guide them onto the right path.",
+        "related": [
+          {
+            "reference_ru": "1 Коринфянам 11:32",
+            "reference_en": "1 Corinthians 11:32",
+            "text_ru": "Будучи же судимы, наказываемся от Господа, чтобы не быть осужденными с миром.",
+            "text_en": "But when we are judged, we are disciplined by the Lord, that we may not be condemned with the world.",
+            "verse_ref": {
+              "book": "1-Corinthians",
+              "chapter": 11,
+              "verse": "32"
+            }
+          },
+          {
+            "reference_ru": "Второзаконие 8:5",
+            "reference_en": "Deuteronomy 8:5",
+            "text_ru": "И знай в сердце твоем, что Господь, Бог твой, учит тебя, как человек учит сына своего.",
+            "text_en": "You shall consider in your heart that as a man disciplines his son, so the LORD your God disciplines you.",
+            "verse_ref": {
+              "book": "Deuteronomy",
+              "chapter": 8,
+              "verse": "5"
+            }
+          }
+        ]
       }
-    },
-    {
-      "reference_ru": "Деяния 2:38",
-      "reference_en": "Acts 2:38",
-      "text_ru": "Пётр же сказал им: покайтесь, и да крестится каждый из вас во имя Иисуса Христа для прощения грехов; и получите дар Святого Духа.",
-      "text_en": "Peter said to them, “Repent, and be baptized, every one of you, in the name of Jesus Christ for the forgiveness of sins, and you will receive the gift of the Holy Spirit.”",
-      "verse_ref": {
-        "book": "Acts",
-        "chapter": 2,
-        "verse": "38"
-      }
-    },
-    {
-      "reference_ru": "Римлянам 10:9–10",
-      "reference_en": "Romans 10:9–10",
-      "text_ru": "Ибо если устами твоими будешь исповедовать Иисуса Господом и сердцем твоим веровать, что Бог воскресил Его из мёртвых, то спасёшься, потому что сердцем веруют к праведности, а устами исповедуют ко спасению.",
-      "text_en": "That if you will confess with your mouth that Jesus is Lord, and believe in your heart that God raised him from the dead, you will be saved. For with the heart, one believes unto righteousness; and with the mouth confession is made unto salvation.",
-      "verse_ref": {
-        "book": "Romans",
-        "chapter": 10,
-        "verse": "9-10"
-      }
-    },
-    {
-      "reference_ru": "Евреям 10:24–25",
-      "reference_en": "Hebrews 10:24–25",
-      "text_ru": "Будем внимательны друг ко другу, поощряя к любви и добрым делам. Не будем оставлять собрания своего, как есть у некоторых обычай; но будем увещевать друг друга, и тем более, чем более усматриваете приближение дня оного.",
-      "text_en": "Let’s consider how to provoke one another to love and good works, not forsaking our own assembling together, as the custom of some is, but exhorting one another, and so much the more as you see the Day approaching.",
-      "verse_ref": {
-        "book": "Hebrews",
-        "chapter": 10,
-        "verse": "24-25"
-      }
-    }
-  ]
-}
     ]
   }
   
