@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import notificationCore from "../netlify/functions/_daily-verse-notification-core.js";
 import { buildDailyVerseJson } from "../netlify/functions/daily-verse-json.mjs";
+import { runFacebookVerseOfDay } from "../netlify/functions/facebook-verse-of-day.mjs";
 import handler, {
   FACEBOOK_IMAGE_PATH,
   buildRussianFacebookPostText,
@@ -233,6 +234,37 @@ test("a mismatched Russian Page Token identity cannot claim or publish", async (
   assert.equal(response.reason, "russian-page-identity-unverified");
   assert.equal(claims, 0);
   assert.equal(postRequests, 2);
+});
+
+test("a Russian Page failure does not block the independent English publisher", async () => {
+  const ruFailure = await runRussianFacebookVerseOfDay({
+    now: PUBLISH_TIME_DST,
+    env: makeEnv(),
+    claimPublicationDate: async () => { throw new Error("Russian identity should fail before claiming"); },
+    fetchImpl: async input => {
+      const url = new URL(input);
+      if (url.pathname.endsWith("/me")) return mockResponse(200, { id: PAGE_ID, name: "Wrong Page" });
+      return mockResponse(200, { id: PAGE_ID, name: "Wrong Page" });
+    }
+  });
+  assert.equal(ruFailure.reason, "russian-page-identity-unverified");
+
+  const en = await runFacebookVerseOfDay({
+    now: PUBLISH_TIME_DST,
+    env: {
+      SITE_NAME: "bible-uat",
+      URL: SITE_URL,
+      FACEBOOK_AUTOPUBLISH_ENABLED: "true",
+      FACEBOOK_PAGE_ID: "1444739262063340",
+      FACEBOOK_PAGE_ACCESS_TOKEN: "separate-english-test-token"
+    },
+    claimPublicationDate: async () => true,
+    inFlightDates: new Set(),
+    fetchImpl: async (_input, options) => options.method === "GET"
+      ? mockResponse(200, { data: [] })
+      : mockResponse(200, { id: "english-post" })
+  });
+  assert.equal(en.status, "published");
 });
 
 test("publisher ignores out-of-window and production invocations without API requests", async () => {
