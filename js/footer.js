@@ -13,6 +13,8 @@ document.addEventListener("DOMContentLoaded", () => {
         bibleLinkHref: "https://www.bible.com/bible/206/GEN.1.WEBUS",
         bibleLinkText: "Bible.com",
         bibleLinkTail: "— Bible texts and translations.",
+        privacyLabel: "Privacy Policy",
+        privacyHref: "/privacy-policy.html",
         line2: ``,
       line3: `
         <span>
@@ -32,6 +34,8 @@ document.addEventListener("DOMContentLoaded", () => {
         bibleLinkHref: "https://www.bible.com/ru/bible/400/GEN.1.SYNO",
         bibleLinkText: "Bible.com",
         bibleLinkTail: "— тексты Библии и переводы.",
+        privacyLabel: "Политика конфиденциальности",
+        privacyHref: "/ru/privacy-policy.html",
         line2: `
         <div class="footer-help-row">
         <span>
@@ -71,6 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
   
       <p>${t.copyright}</p>
+      <p class="footer-privacy"><a href="${t.privacyHref}">${t.privacyLabel}</a></p>
       <p class="footer-credit">Website by <a href="https://lanawebstudio.netlify.app/" target="_blank" rel="noopener noreferrer">Lana Web Studio</a></p>
     </footer>
   `;
