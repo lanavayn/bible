@@ -69,7 +69,7 @@
     .more-button:hover { text-decoration: underline; }
     .expanded-copy { margin-top: 10px; }
     .expanded-copy p + p { margin-top: 10px; }
-    .post-image { display: block; width: 100%; height: auto; aspect-ratio: 4 / 1; object-fit: cover; background: #f6eddb; }
+    .post-image { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; background: #f6eddb; }
     .post-actions { display: flex; justify-content: space-around; gap: 8px; padding: 11px 12px; border-top: 1px solid #dddfe2; color: #65676b; font-size: 14px; font-weight: 600; }
     .load-error { padding: 18px; color: #8a1c1c; }
     [hidden] { display: none !important; }
@@ -103,7 +103,7 @@
             <p id="reflection" hidden></p>
           </div>
         </div>
-        <img id="banner" class="post-image" width="1200" height="300" alt="Daily Verse banner with an open Bible and candle">
+        <img id="banner" class="post-image" width="1200" height="240" alt="Daily Verse banner with an open Bible and candle">
         <div class="post-actions" aria-hidden="true"><span>Like</span><span>Comment</span><span>Share</span></div>
       </section>
       <p id="loading" class="post-copy" role="status">Loading the current UAT verse…</p>
@@ -112,7 +112,7 @@
   </main>
   <script>
     const UAT_ORIGIN = "https://bible-uat.netlify.app";
-    const BANNER_PATH = "/images/facebook/daily-verse-banner-1200x300.jpg";
+    const BANNER_PATH = "/images/facebook/daily-verse-banner-1200x240.jpg";
     const loading = document.getElementById("loading");
     const postContent = document.getElementById("post-content");
     const loadError = document.getElementById("load-error");
