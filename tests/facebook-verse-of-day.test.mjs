@@ -105,13 +105,15 @@ test("UAT URL check accepts the UAT host and rejects Production", () => {
   assert.equal(getTargetSiteUrl("bibleforall", PRODUCTION_SITE_URL), null);
 });
 
-test("Facebook daily banner is a 1200x400 repository JPEG compatible with Page Photos", async () => {
-  const image = await readFile(new URL("../images/facebook/daily-verse-banner-1200x400.jpg", import.meta.url));
-  assert.equal(FACEBOOK_IMAGE_PATH, "/images/facebook/daily-verse-banner-1200x400.jpg");
+test("Facebook daily banner is a 1200x300 repository JPEG compatible with Page Photos", async () => {
+  const image = await readFile(new URL("../images/facebook/daily-verse-banner-1200x300.jpg", import.meta.url));
+  const previousImage = await readFile(new URL("../images/facebook/daily-verse-banner-1200x400.jpg", import.meta.url));
+  assert.equal(FACEBOOK_IMAGE_PATH, "/images/facebook/daily-verse-banner-1200x300.jpg");
   assert.deepEqual([...image.subarray(0, 3)], [0xff, 0xd8, 0xff]);
-  assert.deepEqual(readJpegDimensions(image), { width: 1200, height: 400 });
+  assert.deepEqual(readJpegDimensions(image), { width: 1200, height: 300 });
   assert.ok(image.length > 0 && image.length < 1024 * 1024);
   assert.ok(image.length <= 10 * 1024 * 1024);
+  assert.deepEqual(readJpegDimensions(previousImage), { width: 1200, height: 400 });
 });
 
 test("handler leaves automatic publication disabled by default", async () => {
