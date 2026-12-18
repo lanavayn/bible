@@ -90,7 +90,7 @@
         <div class="page-avatar" aria-hidden="true">BFA</div>
         <div>
           <div class="page-name">Bible for All.ca</div>
-          <div class="post-status">Verse of the Day · UAT preview</div>
+          <div class="post-status">Unpublished UAT preview</div>
         </div>
       </header>
       <section id="post-content" hidden>
@@ -135,7 +135,7 @@
         const introAndLink = (blocks[0] || "").split("\n");
         const intro = introAndLink[0] || "";
         const verseUrl = introAndLink[1] || "";
-        if (!intro.startsWith("Daily Verse — ") || !verseUrl.startsWith(`${UAT_ORIGIN}/`) || !verse.text || !verse.reference) {
+        if (!intro.startsWith(`${verse.reference} — `) || !verseUrl.startsWith(`${UAT_ORIGIN}/`) || !verse.text || !verse.reference) {
           throw new Error("UAT verse payload was incomplete");
         }
 

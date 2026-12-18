@@ -193,7 +193,7 @@ test("scheduled publisher checks /posts then publishes the existing caption with
     const params = new URLSearchParams(options.body);
     assert.equal(params.get("url"), `${SITE_URL}${FACEBOOK_IMAGE_PATH}`);
     assert.equal(params.get("caption"), expectedMessage);
-    assert.equal(params.get("caption").startsWith("Daily Verse —"), true);
+    assert.match(params.get("caption").split("\n")[0], /^.+ \d+:\d+(?:-\d+)? — /);
     assert.equal(params.get("published"), "true");
     return mockResponse(200, { id: `${PAGE_ID}_photo_123`, post_id: `${PAGE_ID}_post_123` });
   };

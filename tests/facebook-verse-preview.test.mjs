@@ -13,6 +13,8 @@ test("UAT Facebook preview uses the live UAT verse payload and 1200x300 banner",
   assert.match(html, /width="1200" height="300"/);
   assert.match(html, /Bible for All\.ca/);
   assert.match(html, /UAT preview · not published/);
+  assert.match(html, /intro\.startsWith\(`\$\{verse\.reference\} — `\)/);
+  assert.doesNotMatch(html, /Daily Verse —|Verse of the Day —|Стих дня —/);
 });
 
 test("UAT Facebook preview reveals full verse and reflection with an accessible See more control", async () => {

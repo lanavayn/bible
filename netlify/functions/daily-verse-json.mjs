@@ -8,15 +8,14 @@ function normalizeLanguage(value) {
   return String(value || "").trim().toLowerCase() === "ru" ? "ru" : "en";
 }
 
-function buildFacebookVerseIntro(text, reference, language) {
+function buildFacebookVerseIntro(text, reference) {
   const normalizedText = String(text || "").trim().replace(/\s+/g, " ");
   const words = normalizedText.match(/\S+/gu) || [];
   let excerpt = normalizedText;
   if (words.length > MAX_FACEBOOK_INTRO_WORDS) {
     excerpt = `${words.slice(0, MAX_FACEBOOK_INTRO_WORDS).join(" ").replace(/[\p{P}\p{S}]+$/u, "")}…`;
   }
-  const heading = language === "ru" ? "Стих дня" : "Daily Verse";
-  return `${heading} — ${reference} — ${excerpt}`;
+  return `${reference} — ${excerpt}`;
 }
 
 function buildDailyVerseJson(selection, language, origin) {
@@ -33,7 +32,7 @@ function buildDailyVerseJson(selection, language, origin) {
   const languagePath = language === "ru" ? "/ru/" : "/";
   const baseUrl = origin.replace(/\/+$/, "");
   const verseUrl = `${baseUrl}${languagePath}?day=${encodeURIComponent(selection.day)}`;
-  const facebookVerseIntro = buildFacebookVerseIntro(text, reference, language);
+  const facebookVerseIntro = buildFacebookVerseIntro(text, reference);
   return {
     date: selection.expectedDateKey,
     day: Number(selection.day),

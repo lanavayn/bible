@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import handler, { buildDailyVerseJson, normalizeLanguage } from "../netlify/functions/daily-verse-json.mjs";
 import core from "../netlify/functions/_daily-verse-notification-core.js";
 
-function expectedFacebookPostText({ heading, body, reference, reflection, verseUrl }) {
+function expectedFacebookPostText({ body, reference, reflection, verseUrl }) {
   const trimmedReflection = typeof reflection === "string" ? reflection.trim() : "";
   const words = body.trim().replace(/\s+/g, " ").match(/\S+/gu) || [];
   const excerpt = words.length > 5
     ? `${words.slice(0, 5).join(" ").replace(/[\p{P}\p{S}]+$/u, "")}…`
     : body.trim().replace(/\s+/g, " ");
   return [
-    `${heading} — ${reference} — ${excerpt}\n${verseUrl}`,
+    `${reference} — ${excerpt}\n${verseUrl}`,
     body,
     trimmedReflection.length <= 90 ? trimmedReflection : ""
   ].filter(Boolean).join("\n\n");
@@ -32,10 +32,10 @@ test("JSON endpoint defaults to English and returns the current shared verse sel
   assert.equal(body.verseUrl, `http://localhost:8888/?day=${selected.day}`);
   assert.equal(body.imageUrl, "http://localhost:8888/og-image.png");
   assert.equal(body.facebookPostText, expectedFacebookPostText({
-    heading: "Daily Verse", body: body.text, reference: body.reference,
+    body: body.text, reference: body.reference,
     reflection: selected.verse.interpretation_en, verseUrl: body.verseUrl
   }));
-  assert.ok(body.facebookPostText.startsWith(`Daily Verse — ${body.reference} — ${body.text.trim().split(/\s+/).slice(0, 5).join(" ").replace(/[\p{P}\p{S}]+$/u, "")}…\n${body.verseUrl}\n\n${body.text}`));
+  assert.ok(body.facebookPostText.startsWith(`${body.reference} — ${body.text.trim().split(/\s+/).slice(0, 5).join(" ").replace(/[\p{P}\p{S}]+$/u, "")}…\n${body.verseUrl}\n\n${body.text}`));
   assert.equal(body.facebookPostText.split("\n")[1], body.verseUrl);
 });
 
@@ -54,7 +54,7 @@ test("JSON endpoint returns Russian verse fields and a Russian direct URL", asyn
   assert.equal(body.verseUrl, `https://deploy-preview-42--bibleforall.netlify.app/ru/?day=${selected.day}`);
   assert.equal(body.imageUrl, "https://deploy-preview-42--bibleforall.netlify.app/og-image.png");
   assert.equal(body.facebookPostText, expectedFacebookPostText({
-    heading: "Стих дня", body: body.text, reference: body.reference,
+    body: body.text, reference: body.reference,
     reflection: selected.verse.interpretation_ru, verseUrl: body.verseUrl
   }));
   assert.equal(body.facebookPostText.split("\n")[1], body.verseUrl);
@@ -100,7 +100,7 @@ test("payload builder requires selected verse content and preserves selected rec
     reference: "Psalm 1:1",
     verseUrl: "https://uat.example/?day=5",
     imageUrl: "https://uat.example/og-image.png",
-    facebookPostText: "Daily Verse — Psalm 1:1 — A verse.\nhttps://uat.example/?day=5\n\nA verse."
+    facebookPostText: "Psalm 1:1 — A verse.\nhttps://uat.example/?day=5\n\nA verse."
   });
   assert.equal(buildDailyVerseJson({ ...selection, verse: null }, "en", "https://uat.example"), null);
 });
@@ -118,21 +118,21 @@ test("Facebook post text puts a short verse intro and URL first, then full text 
   };
   const withReflection = buildDailyVerseJson(selection, "en", "https://uat.example");
   assert.equal(withReflection.facebookPostText,
-    "Daily Verse — Psalm 1:1 — A verse from the source…\nhttps://uat.example/?day=5\n\nA verse from the source data.\n\nAn existing short reflection.");
+    "Psalm 1:1 — A verse from the source…\nhttps://uat.example/?day=5\n\nA verse from the source data.\n\nAn existing short reflection.");
 
   const tooLong = buildDailyVerseJson({
     ...selection,
     verse: { ...selection.verse, interpretation_en: "A".repeat(91) }
   }, "en", "https://uat.example");
   assert.equal(tooLong.facebookPostText,
-    "Daily Verse — Psalm 1:1 — A verse from the source…\nhttps://uat.example/?day=5\n\nA verse from the source data.");
+    "Psalm 1:1 — A verse from the source…\nhttps://uat.example/?day=5\n\nA verse from the source data.");
 
   const noReflection = buildDailyVerseJson({
     ...selection,
     verse: { id: "no-reflection", text_en: "A verse.", reference_en: "Psalm 1:1" }
   }, "en", "https://uat.example");
   assert.equal(noReflection.facebookPostText,
-    "Daily Verse — Psalm 1:1 — A verse.\nhttps://uat.example/?day=5\n\nA verse.");
+    "Psalm 1:1 — A verse.\nhttps://uat.example/?day=5\n\nA verse.");
 });
 
 test("Facebook intro truncates only at a word boundary and omits ellipsis for a short verse", () => {
@@ -147,7 +147,7 @@ test("Facebook intro truncates only at a word boundary and omits ellipsis for a 
   };
   const longVerse = buildDailyVerseJson(selection, "en", "https://uat.example");
   assert.equal(longVerse.facebookPostText.split("\n")[0],
-    "Daily Verse — John 5:24 — Most certainly I tell you…");
+    "John 5:24 — Most certainly I tell you…");
   assert.equal(longVerse.facebookPostText.split("\n")[1], "https://uat.example/?day=86");
   assert.ok(longVerse.facebookPostText.includes(`\n\n${selection.verse.text_en}`));
 
@@ -155,7 +155,7 @@ test("Facebook intro truncates only at a word boundary and omits ellipsis for a 
     ...selection,
     verse: { id: "short", text_en: "Be still.", reference_en: "Psalm 46:10" }
   }, "en", "https://uat.example");
-  assert.equal(shortVerse.facebookPostText.split("\n")[0], "Daily Verse — Psalm 46:10 — Be still.");
+  assert.equal(shortVerse.facebookPostText.split("\n")[0], "Psalm 46:10 — Be still.");
   assert.equal(shortVerse.facebookPostText.includes("…"), false);
 });
 

@@ -79,11 +79,11 @@ test("JSON endpoint reuses the static Open Graph image and its post text matches
     ? `${words.slice(0, 5).join(" ").replace(/[\p{P}\p{S}]+$/u, "")}…`
     : selected.text_ru.trim().replace(/\s+/g, " ");
   assert.equal(json.facebookPostText, [
-    `Стих дня — ${selected.reference_ru} — ${excerpt}\n${json.verseUrl}`,
+    `${selected.reference_ru} — ${excerpt}\n${json.verseUrl}`,
     selected.text_ru,
     reflection.length <= 90 ? reflection : "",
   ].filter(Boolean).join("\n\n"));
-  assert.ok(json.facebookPostText.startsWith(`Стих дня — ${selected.reference_ru} — ${excerpt}\n${json.verseUrl}\n\n${selected.text_ru}`));
+  assert.ok(json.facebookPostText.startsWith(`${selected.reference_ru} — ${excerpt}\n${json.verseUrl}\n\n${selected.text_ru}`));
   assert.equal(json.facebookPostText.split("\n")[1], json.verseUrl);
   assert.match(json.facebookPostText, new RegExp(`https://uat\\.example/ru/\\?day=${json.day}`));
 });
