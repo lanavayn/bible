@@ -50,12 +50,20 @@ export default async function handler(request) {
 
     return Response.json(result);
   } catch (error) {
-    console.error("[Bible for All] Scheduled Daily Verse notification failed:", error);
+    console.error("[Bible for All] Scheduled Daily Verse notification failed.", {
+      phase: error.phase || "notification",
+      failure: "provider_request_failed",
+      statusCode: Number.isInteger(error.statusCode) ? error.statusCode : 500,
+      providerStatus: Number.isInteger(error.providerStatus) ? error.providerStatus : null,
+      providerErrorCode: error.providerErrorCode || null
+    });
 
     return Response.json(
       {
-        error: error.message,
-        details: error.body || null
+        error: "Daily Verse notification failed.",
+        phase: error.phase || "notification",
+        providerStatus: Number.isInteger(error.providerStatus) ? error.providerStatus : null,
+        providerErrorCode: error.providerErrorCode || null
       },
       { status: error.statusCode || 500 }
     );

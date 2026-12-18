@@ -47,6 +47,7 @@ document.addEventListener("DOMContentLoaded", function () {
       "salvation.html": "salvation.html",
       "comments.html": "comments.html",
       "ask-question.html": "ask-question.html",
+      "privacy-policy.html": "privacy-policy.html",
       "sabbath.html": "sabbath.html"
     };
   
@@ -143,7 +144,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const showBack =
       currentPage === "about.html" ||
       currentPage === "comments.html" ||
-      currentPage === "ask-question.html";
+      currentPage === "ask-question.html" ||
+      currentPage === "privacy-policy.html";
     const showHome = currentPage !== "index.html";
     const showComments = currentPage !== "comments.html";
     const showAskQuestion = currentPage !== "ask-question.html";

@@ -1096,6 +1096,68 @@ li {
 .footer-credit a:hover {
   color: #666;
 }
+.footer-privacy {
+  margin: 8px 0 !important;
+  text-align: center;
+  font-size: 0.88rem;
+}
+.footer-privacy a {
+  color: #5b351b;
+  text-underline-offset: 0.18em;
+}
+.privacy-policy-page {
+  max-width: 920px;
+  margin: 0 auto 2rem;
+}
+.privacy-policy-content {
+  line-height: 1.72;
+  color: #3f352b;
+}
+.privacy-policy-content h2 {
+  margin: 1.7rem 0 0.55rem;
+  color: #5b351b;
+  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+}
+.privacy-policy-page .comments-title {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.privacy-policy-content h3 {
+  margin: 1.25rem 0 0.4rem;
+  color: #6e4b2d;
+  font-size: 1.08rem;
+}
+.privacy-policy-content p,
+.privacy-policy-content li {
+  line-height: inherit;
+}
+.privacy-policy-content ul {
+  padding-left: 1.35rem;
+}
+.privacy-policy-content li + li {
+  margin-top: 0.35rem;
+}
+.privacy-policy-updated {
+  color: #6e5a47;
+  font-size: 0.94rem;
+}
+.privacy-policy-content a {
+  color: #71451f;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .privacy-policy-body .top-left .dropdown-content {
+    width: min(18rem, calc(100vw - 24px));
+    min-width: 0 !important;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+  }
+
+  .privacy-policy-body .top-left .dropdown-content a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 .footer strong {
   color: #444;
 }
