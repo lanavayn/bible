@@ -82,10 +82,12 @@ test("UAT URL check accepts the UAT host and rejects Production", () => {
   assert.equal(getTargetSiteUrl("bibleforall", PRODUCTION_SITE_URL), null);
 });
 
-test("Facebook daily image is a valid repository PNG within Meta's 10MB upload limit", async () => {
-  const image = await readFile(new URL("../images/facebook/daily-verse.png", import.meta.url));
-  assert.equal(FACEBOOK_IMAGE_PATH, "/images/facebook/daily-verse.png");
+test("Facebook daily image is a 1200x630 repository PNG within Meta's 10MB upload limit", async () => {
+  const image = await readFile(new URL("../images/facebook/daily-verse-wide.png", import.meta.url));
+  assert.equal(FACEBOOK_IMAGE_PATH, "/images/facebook/daily-verse-wide.png");
   assert.deepEqual([...image.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(image.readUInt32BE(16), 1200);
+  assert.equal(image.readUInt32BE(20), 630);
   assert.ok(image.length > 0 && image.length <= 10 * 1024 * 1024);
 });
 

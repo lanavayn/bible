@@ -4,7 +4,7 @@ import { getStore } from "@netlify/blobs";
 
 const GRAPH_API_BASE = "https://graph.facebook.com/v27.0";
 const EXPECTED_PAGE_ID = "1444739262063340";
-const FACEBOOK_IMAGE_PATH = "/images/facebook/daily-verse.png";
+const FACEBOOK_IMAGE_PATH = "/images/facebook/daily-verse-wide.png";
 const TARGET_SITES = Object.freeze({
   "bible-uat": "https://bible-uat.netlify.app",
   "lana-bible-2025": "https://bibleforall.ca"
@@ -49,7 +49,7 @@ async function runFacebookVerseOfDay({
   const pageToken = env.FACEBOOK_PAGE_ACCESS_TOKEN;
   const configuredPageId = String(env.FACEBOOK_PAGE_ID || "").trim();
   if (!pageToken || configuredPageId !== EXPECTED_PAGE_ID) {
-    console.error("[Facebook Verse of the Day] UAT configuration is incomplete or invalid.");
+    console.error("[Facebook Verse of the Day] Site or Page configuration is incomplete or invalid.");
     return result("failed", "invalid-uat-configuration", torontoTime.date);
   }
 

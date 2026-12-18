@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import handler, { buildDailyVerseJson, normalizeLanguage } from "../netlify/functions/daily-verse-json.mjs";
 import core from "../netlify/functions/_daily-verse-notification-core.js";
 
+function expectedFacebookPostText({ heading, body, reference, reflection, verseUrl }) {
+  const trimmedReflection = typeof reflection === "string" ? reflection.trim() : "";
+  return [heading, body, reference, trimmedReflection.length <= 90 ? trimmedReflection : "", verseUrl]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 test("JSON endpoint defaults to English and returns the current shared verse selection", async () => {
   const response = await handler(new Request("http://localhost:8888/.netlify/functions/daily-verse-json"));
   const body = await response.json();
@@ -18,7 +25,12 @@ test("JSON endpoint defaults to English and returns the current shared verse sel
   assert.equal(body.reference, selected.verse.reference_en);
   assert.equal(body.verseUrl, `http://localhost:8888/?day=${selected.day}`);
   assert.equal(body.imageUrl, "http://localhost:8888/og-image.png");
-  assert.equal(body.facebookPostText, `${body.verseUrl}\n\nVerse of the Day\n\n${body.text}\n\n${body.reference}`);
+  assert.equal(body.facebookPostText, expectedFacebookPostText({
+    heading: "Verse of the Day", body: body.text, reference: body.reference,
+    reflection: selected.verse.interpretation_en, verseUrl: body.verseUrl
+  }));
+  assert.ok(body.facebookPostText.startsWith(`Verse of the Day\n\n${body.text}\n\n${body.reference}`));
+  assert.ok(body.facebookPostText.endsWith(body.verseUrl));
 });
 
 test("JSON endpoint returns Russian verse fields and a Russian direct URL", async () => {
@@ -35,7 +47,11 @@ test("JSON endpoint returns Russian verse fields and a Russian direct URL", asyn
   assert.equal(body.reference, selected.verse.reference_ru);
   assert.equal(body.verseUrl, `https://deploy-preview-42--bibleforall.netlify.app/ru/?day=${selected.day}`);
   assert.equal(body.imageUrl, "https://deploy-preview-42--bibleforall.netlify.app/og-image.png");
-  assert.equal(body.facebookPostText, `${body.verseUrl}\n\nСтих дня\n\n${body.text}\n\n${body.reference}`);
+  assert.equal(body.facebookPostText, expectedFacebookPostText({
+    heading: "Стих дня", body: body.text, reference: body.reference,
+    reflection: selected.verse.interpretation_ru, verseUrl: body.verseUrl
+  }));
+  assert.ok(body.facebookPostText.endsWith(body.verseUrl));
 });
 
 test("JSON URL uses the incoming Production origin and invalid language defaults to English", async () => {
@@ -78,9 +94,39 @@ test("payload builder requires selected verse content and preserves selected rec
     reference: "Psalm 1:1",
     verseUrl: "https://uat.example/?day=5",
     imageUrl: "https://uat.example/og-image.png",
-    facebookPostText: "https://uat.example/?day=5\n\nVerse of the Day\n\nA verse.\n\nPsalm 1:1"
+    facebookPostText: "Verse of the Day\n\nA verse.\n\nPsalm 1:1\n\nhttps://uat.example/?day=5"
   });
   assert.equal(buildDailyVerseJson({ ...selection, verse: null }, "en", "https://uat.example"), null);
+});
+
+test("Facebook post text includes only an existing short reflection and places the verse URL last", () => {
+  const selection = {
+    expectedDateKey: "2026-09-06",
+    day: 5,
+    verse: {
+      id: "short-reflection",
+      text_en: "A verse from the source data.",
+      reference_en: "Psalm 1:1",
+      interpretation_en: "An existing short reflection."
+    }
+  };
+  const withReflection = buildDailyVerseJson(selection, "en", "https://uat.example");
+  assert.equal(withReflection.facebookPostText,
+    "Verse of the Day\n\nA verse from the source data.\n\nPsalm 1:1\n\nAn existing short reflection.\n\nhttps://uat.example/?day=5");
+
+  const tooLong = buildDailyVerseJson({
+    ...selection,
+    verse: { ...selection.verse, interpretation_en: "A".repeat(91) }
+  }, "en", "https://uat.example");
+  assert.equal(tooLong.facebookPostText,
+    "Verse of the Day\n\nA verse from the source data.\n\nPsalm 1:1\n\nhttps://uat.example/?day=5");
+
+  const noReflection = buildDailyVerseJson({
+    ...selection,
+    verse: { id: "no-reflection", text_en: "A verse.", reference_en: "Psalm 1:1" }
+  }, "en", "https://uat.example");
+  assert.equal(noReflection.facebookPostText,
+    "Verse of the Day\n\nA verse.\n\nPsalm 1:1\n\nhttps://uat.example/?day=5");
 });
 
 test("JSON endpoint rejects methods other than GET", async () => {
