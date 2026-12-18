@@ -19,6 +19,7 @@ test("English and Russian privacy pages are public static documents with recipro
   assert.match(en, /href="\/comments\.html"/);
   assert.match(ru, /href="\/ru\/comments\.html"/);
   assert.doesNotMatch(en + ru, /NOTIFICATION_TEST_TOKEN|FACEBOOK_PAGE_ACCESS_TOKEN|BEGIN PRIVATE KEY/i);
+  assert.doesNotMatch(en + ru, /bible-uat\.netlify\.app\/comments|bible-uat\.netlify\.app\/ru\/comments/i);
 });
 
 test("privacy pages describe only integrations and fields present in this project", async () => {
@@ -31,8 +32,28 @@ test("privacy pages describe only integrations and fields present in this projec
     assert.match(html, /OneSignal/);
     assert.match(html, /Bible for All - Daily Verse/);
     assert.match(html, /does not set an automatic deletion schedule|не задан автоматический график удаления/);
-    assert.match(html, /does not implement an automatic deletion callback|Автоматический callback для удаления данных .* не реализован/);
+    assert.match(html, /id="data-deletion"/);
+    assert.doesNotMatch(html, /Meta data-deletion callback|instructions URL|intended to provide public data-deletion instructions|callback-адреса Meta|предназначен для публикации инструкций по удалению данных Meta/i);
   }
+
+  assert.match(en, /If you would like a reply, include your email address in the optional email field/);
+  assert.match(ru, /Если вы хотите получить ответ, укажите адрес электронной почты в необязательном поле email/);
+});
+
+test("Comments forms accept a privacy request and an optional reply email in both languages", async () => {
+  const en = await read("../comments.html");
+  const ru = await read("../ru/comments.html");
+
+  for (const html of [en, ru]) {
+    assert.match(html, /<form name="comments"[^>]*data-netlify="true"/);
+    const emailField = html.match(/<input[^>]*name="email"[^>]*>/)?.[0];
+    assert.ok(emailField, "Comments form should accept a reply email");
+    assert.match(emailField, /type="email"/);
+    assert.doesNotMatch(emailField, /\brequired\b/);
+    assert.match(html, /<textarea[^>]*name="message"[^>]*required/);
+  }
+  assert.match(en, /Email for a reply/);
+  assert.match(ru, /Email для ответа/);
 });
 
 test("all generated and static site footers link to the matching language policy", async () => {
