@@ -31,7 +31,7 @@ function buildDailyVerseJson(selection, language, origin) {
     reference,
     verseUrl,
     imageUrl: `${baseUrl}/og-image.png`,
-    facebookPostText: [heading, text, reference, shortReflection, verseUrl]
+    facebookPostText: [`${heading} — ${text}`, reference, shortReflection, verseUrl]
       .filter(Boolean)
       .join("\n\n")
   };
