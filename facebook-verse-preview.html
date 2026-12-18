@@ -25,7 +25,7 @@
     .more-button:hover { text-decoration: underline; }
     .expanded-copy { margin-top: 10px; }
     .expanded-copy p + p { margin-top: 10px; }
-    .post-image { display: block; width: 100%; height: auto; }
+    .post-image { display: block; width: 100%; height: auto; aspect-ratio: 4 / 1; object-fit: cover; background: #f6eddb; }
     .post-actions { display: flex; justify-content: space-around; gap: 8px; padding: 11px 12px; border-top: 1px solid #dddfe2; color: #65676b; font-size: 14px; font-weight: 600; }
     .load-error { padding: 18px; color: #8a1c1c; }
     [hidden] { display: none !important; }
@@ -40,13 +40,13 @@
 </head>
 <body>
   <main class="preview-shell">
-    <p class="preview-notice"><strong>Unpublished preview.</strong> This page loads the current Production verse and caption. It does not call Facebook or publish a post.</p>
+    <p class="preview-notice"><strong>Unpublished preview.</strong> This page loads the current Production verse, caption, and Daily Verse banner. It does not call Facebook or publish a post.</p>
     <article class="post-card" aria-label="Facebook post preview">
       <header class="post-header">
         <div class="page-avatar" aria-hidden="true">BFA</div>
         <div>
           <div class="page-name">Bible for All.ca</div>
-          <div class="post-status">Production caption preview</div>
+          <div class="post-status">Production caption preview · Daily Verse banner</div>
         </div>
       </header>
       <section id="post-content" hidden>
@@ -59,7 +59,7 @@
             <p id="reflection" hidden></p>
           </div>
         </div>
-        <img id="site-image" class="post-image" alt="Bible for All site image">
+        <img id="site-image" class="post-image" width="1200" height="300" alt="Daily Verse banner with an open Bible and candle">
         <div class="post-actions" aria-hidden="true"><span>Like</span><span>Comment</span><span>Share</span></div>
       </section>
       <p id="loading" class="post-copy" role="status">Loading the current Production verse…</p>
@@ -68,6 +68,7 @@
   </main>
   <script>
     const PRODUCTION_ORIGIN = "https://bibleforall.ca";
+    const FACEBOOK_IMAGE_URL = `${PRODUCTION_ORIGIN}/images/facebook/daily-verse-banner-1200x300.jpg`;
     const loading = document.getElementById("loading");
     const postContent = document.getElementById("post-content");
     const loadError = document.getElementById("load-error");
@@ -90,7 +91,7 @@
         const introAndLink = (blocks[0] || "").split("\n");
         const intro = introAndLink[0] || "";
         const verseUrl = introAndLink[1] || "";
-        if (!intro.startsWith(`${verse.reference} — `) || !verseUrl.startsWith(`${PRODUCTION_ORIGIN}/`) || !verse.text || !verse.reference || !verse.imageUrl.startsWith(`${PRODUCTION_ORIGIN}/`)) {
+        if (!intro.startsWith(`${verse.reference} — `) || !verseUrl.startsWith(`${PRODUCTION_ORIGIN}/`) || !verse.text) {
           throw new Error("Production verse payload was incomplete");
         }
         document.getElementById("post-intro").textContent = intro;
@@ -106,7 +107,7 @@
         } else {
           document.getElementById("reflection").remove();
         }
-        document.getElementById("site-image").src = verse.imageUrl;
+        document.getElementById("site-image").src = FACEBOOK_IMAGE_URL;
         loading.hidden = true;
         postContent.hidden = false;
       } catch {

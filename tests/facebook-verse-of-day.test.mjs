@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import notificationCore from "../netlify/functions/_daily-verse-notification-core.js";
 import { buildDailyVerseJson } from "../netlify/functions/daily-verse-json.mjs";
 import handler, {
+  FACEBOOK_IMAGE_PATH,
   config,
   getTargetSiteUrl,
   getTorontoDateTime,
@@ -39,6 +41,23 @@ function mockResponse(status, body) {
     status,
     json: async () => body
   };
+}
+
+function readJpegDimensions(buffer) {
+  const frameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+  let offset = 2;
+  while (offset + 4 < buffer.length) {
+    if (buffer[offset] !== 0xff) { offset += 1; continue; }
+    while (buffer[offset] === 0xff) offset += 1;
+    const marker = buffer[offset++];
+    if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    const segmentLength = buffer.readUInt16BE(offset);
+    if (frameMarkers.has(marker)) {
+      return { height: buffer.readUInt16BE(offset + 3), width: buffer.readUInt16BE(offset + 5) };
+    }
+    offset += segmentLength;
+  }
+  return null;
 }
 
 function getExpectedMessage(now = PUBLISH_TIME) {
@@ -78,6 +97,14 @@ test("UAT URL check accepts the UAT host and rejects Production", () => {
   assert.equal(getTargetSiteUrl(PRODUCTION_SITE_NAME, PRODUCTION_SITE_URL), PRODUCTION_SITE_URL);
   assert.equal(getTargetSiteUrl(PRODUCTION_SITE_NAME, "https://bible-uat.netlify.app"), null);
   assert.equal(getTargetSiteUrl("bibleforall", PRODUCTION_SITE_URL), null);
+});
+
+test("Production Daily Verse banner is a public 1200x300 JPEG within Facebook's photo limit", async () => {
+  const image = await readFile(new URL("../images/facebook/daily-verse-banner-1200x300.jpg", import.meta.url));
+  assert.equal(FACEBOOK_IMAGE_PATH, "/images/facebook/daily-verse-banner-1200x300.jpg");
+  assert.deepEqual([...image.subarray(0, 3)], [0xff, 0xd8, 0xff]);
+  assert.deepEqual(readJpegDimensions(image), { width: 1200, height: 300 });
+  assert.ok(image.length > 0 && image.length < 10 * 1024 * 1024);
 });
 
 test("handler leaves automatic publication disabled by default", async () => {
@@ -142,7 +169,7 @@ test("missing autopublish flag on the Production target also fails closed before
   assert.equal(calls, 0);
 });
 
-test("scheduled publisher checks the same day's posts before publishing existing facebookPostText", async () => {
+test("scheduled publisher checks /posts then publishes existing caption and banner with the Photos API", async () => {
   const expectedMessage = getExpectedMessage();
   const requests = [];
   const fetchImpl = async (url, options) => {
@@ -151,13 +178,16 @@ test("scheduled publisher checks the same day's posts before publishing existing
       assert.equal(new URL(url).pathname, `/v27.0/${PAGE_ID}/posts`);
       return mockResponse(200, { data: [] });
     }
-    assert.equal(new URL(url).pathname.endsWith(`/${PAGE_ID}/feed`), true);
+    assert.equal(new URL(url).pathname, `/v27.0/${PAGE_ID}/photos`);
     assert.equal(options.headers.Authorization, `Bearer ${PAGE_TOKEN}`);
     assert.equal(new URL(url).searchParams.has("access_token"), false);
-    assert.equal(new URLSearchParams(options.body).get("message"), expectedMessage);
+    const params = new URLSearchParams(options.body);
+    assert.equal(params.get("url"), `${SITE_URL}${FACEBOOK_IMAGE_PATH}`);
+    assert.equal(params.get("caption"), expectedMessage);
+    assert.equal(params.get("published"), "true");
     assert.match(expectedMessage.split("\n")[0], /^.+ \d+:\d+(?:-\d+)? — /);
     assert.ok(expectedMessage.includes(`\n\n${notificationCore.getCurrentDailyVerse(PUBLISH_TIME).verse.text_en}`));
-    return mockResponse(200, { id: `${PAGE_ID}_post_123` });
+    return mockResponse(200, { id: `${PAGE_ID}_photo_123`, post_id: `${PAGE_ID}_post_123` });
   };
 
   const response = await runWithClaim({ now: PUBLISH_TIME, env: makeEnv(), fetchImpl });
@@ -169,7 +199,7 @@ test("scheduled publisher checks the same day's posts before publishing existing
   assert.equal(requests[0].method, "GET");
   assert.equal(new URL(requests[0].url).pathname, `/v27.0/${PAGE_ID}/posts`);
   assert.equal(requests[1].method, "POST");
-  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/feed`);
+  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/photos`);
   assert.equal(requests.every(request => !request.url.includes(PAGE_TOKEN)), true);
 });
 
@@ -181,8 +211,12 @@ test("production target keeps the same schedule and builds the Verse link on bib
   const fetchImpl = async (url, options) => {
     requests.push({ url: String(url), ...options });
     if (options.method === "GET") return mockResponse(200, { data: [] });
-    assert.equal(new URLSearchParams(options.body).get("message"), expectedMessage);
-    return mockResponse(200, { id: "mock-production-post" });
+    const params = new URLSearchParams(options.body);
+    assert.equal(new URL(url).pathname, `/v27.0/${PAGE_ID}/photos`);
+    assert.equal(params.get("url"), `${PRODUCTION_SITE_URL}${FACEBOOK_IMAGE_PATH}`);
+    assert.equal(params.get("caption"), expectedMessage);
+    assert.equal(params.get("published"), "true");
+    return mockResponse(200, { id: "mock-production-photo", post_id: "mock-production-post" });
   };
   const response = await runWithClaim({ now: PUBLISH_TIME, env: makeProductionEnv(), fetchImpl });
 
@@ -191,7 +225,7 @@ test("production target keeps the same schedule and builds the Verse link on bib
   assert.equal(expectedMessage.includes(SITE_URL), false);
   assert.equal(requests.length, 2);
   assert.equal(new URL(requests[0].url).pathname, `/v27.0/${PAGE_ID}/posts`);
-  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/feed`);
+  assert.equal(new URL(requests[1].url).pathname, `/v27.0/${PAGE_ID}/photos`);
 });
 
 test("duplicate from today is skipped and an identical post from an earlier day does not block today's post", async () => {
