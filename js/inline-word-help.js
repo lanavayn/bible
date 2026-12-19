@@ -271,6 +271,18 @@ const RU_COMMON_DEFINITIONS = [
     pattern: /(^|[^А-Яа-яЁё])(внешние|внешних|внешним|внешними)(?![А-Яа-яЁё])/i
   },
   {
+  label: "More about fearing the Lord",
+  closeLabel: "Close",
+  text: "To fear the Lord means to deeply respect Him, recognize His authority, and seek to live according to His will.",
+  pattern: /\b(fear\s+Yahweh|fear\s+the\s+Lord)\b/gi
+  },
+  {
+    label: "Подробнее о выражении «бояться Господа»",
+    closeLabel: "Закрыть",
+    text: "Бояться Господа — значит глубоко уважать Господа, признавать Его власть и стремиться жить по Его воле.",
+    pattern: /(^|[^А-Яа-яЁё])(бояться\s+Господа)(?=$|[^А-Яа-яЁё])/gi
+  },
+  {
     label: "Подробнее о слове «внутренние»",
     closeLabel: "Закрыть",
     text: "Члены христианской общины, исповедующие веру во Христа.",
@@ -568,6 +580,12 @@ const EN_COMMON_DEFINITIONS = [
     closeLabel: "Close",
     text: "People who do not belong to the Christian community.",
     pattern: /\b(Those who are outside|those who are outside)\b/g
+  },
+  {
+    label: "More about fearing the Lord",
+    closeLabel: "Close",
+    text: "To fear the Lord means to deeply respect Him, recognize His authority, and seek to live according to His will.",
+    pattern: /\b(fear\s+Yahweh|fear\s+the\s+Lord)\b/gi
   },
   {
     label: "More about those who are within",

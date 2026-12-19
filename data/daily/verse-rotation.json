@@ -65,7 +65,7 @@
     "RESERVED_13": { "verseId": 165, "activeFrom": "2026-11-06" },
     "RESERVED_14": { "verseId": 166, "activeFrom": "2026-12-08" },
     "RESERVED_15": { "verseId": 167, "activeFrom": "2026-12-08" },
-    "RESERVED_16": { "verseId": null, "activeFrom": null },
+    "RESERVED_16": { "verseId": 173, "activeFrom": "2026-12-19" },
     "RESERVED_17": { "verseId": null, "activeFrom": null },
     "RESERVED_18": { "verseId": null, "activeFrom": null },
     "RESERVED_19": { "verseId": null, "activeFrom": null }    
