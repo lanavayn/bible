@@ -960,6 +960,49 @@
               }
             }
           ]
+        },
+        {
+          "id": "daily-2026-09-24",
+          "day": 173,
+          "topic": {
+            "ru": "Читайте Слово Божье каждый день",
+            "en": "Read God’s Word Every Day"
+          },
+          "reference_ru": "Евреям 4:12",
+          "reference_en": "Hebrews 4:12",
+          "text_ru": "Ибо слово Божие живо и действенно и острее всякого меча обоюдоострого: оно проникает до разделения души и духа, составов и мозгов, и судит помышления и намерения сердечные.",
+          "text_en": "For the word of God is living and active, and sharper than any two-edged sword, and piercing even to the dividing of soul and spirit, of both joints and marrow, and is able to discern the thoughts and intentions of the heart.",
+          "verse_ref": {
+            "book": "hebrews",
+            "chapter": 4,
+            "verse": "12"
+          },
+          "interpretation_ru": "Читайте Библию и просите Святого Духа помочь вам понять, чему учит Господь.",
+          "interpretation_en": "Read the Bible and ask the Holy Spirit to help you understand what the Lord teaches.",
+          "related": [
+            {
+              "reference_ru": "Второзаконие 17:19",
+              "reference_en": "Deuteronomy 17:19",
+              "text_ru": "И пусть она будет у него, и пусть он читает ее во все дни жизни своей, дабы научался бояться Господа, Бога своего, и старался исполнять все слова закона сего и постановления сии.",
+              "text_en": "It shall be with him, and he shall read from it all the days of his life; that he may learn to fear the Lord his God, to keep all the words of this law and these statutes, to do them;",
+              "verse_ref": {
+                "book": "deuteronomy",
+                "chapter": 17,
+                "verse": "19"
+              }
+            },
+            {
+              "reference_ru": "1 Тимофею 4:13",
+              "reference_en": "1 Timothy 4:13",
+              "text_ru": "Доколе не приду, занимайся чтением, наставлением, учением.",
+              "text_en": "Until I come, pay attention to reading, to exhortation, and to teaching.",
+              "verse_ref": {
+                "book": "1-timothy",
+                "chapter": 4,
+                "verse": "13"
+              }
+            }
+          ]
         }    
     ]
   }
