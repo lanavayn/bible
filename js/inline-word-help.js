@@ -83,6 +83,26 @@ function isVerseReference(verseRef, book, chapter, verse) {
 }
 
 function getVerseSpecificDefinitions(lang, verseRef) {
+  if (isVerseReference(verseRef, "Matthew", 11, "29")) {
+    return lang === "ru"
+      ? [
+          {
+            label: "Подробнее о выражении «иго Мое»",
+            closeLabel: "Закрыть",
+            text: "«Иго Мое» у Иисуса означает следовать Его учению и доверять Его руководству.",
+            pattern: /(^|[^А-Яа-яЁё])(иго\s+Мое)(?=$|[^А-Яа-яЁё])/i
+          }
+        ]
+      : [
+          {
+            label: "More about the phrase “my yoke”",
+            closeLabel: "Close",
+            text: "“My yoke” refers to following Jesus’ teaching and trusting His guidance.",
+            pattern: /\b(my\s+yoke)\b/i
+          }
+        ];
+  }
+
   if (isVerseReference(verseRef, "Romans", 8, "25")) {
     if (lang !== "ru") {
       return [];

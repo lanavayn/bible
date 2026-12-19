@@ -1,8 +1,12 @@
 {
-  "_comment": "Fill 3 reserved. Easter (DV1) is March 28, 2027. DV1-DV50 run consecutively until Pentecost (DV50) on May 16, 2027. Regular rotation resumes on May 17. Current rotation ends on June 1, 2027, if all reserved slots are filled.",
+  "_comment": "Dec 20-21, 2026 use date overrides for DV174 and DV173 while consuming their normal rotation slots. Easter (DV1) is March 28, 2027. DV1-DV50 run consecutively until Pentecost (DV50) on May 16, 2027. Regular rotation resumes on May 17.",
   "timeZone": "America/Toronto",
   "rotationStartDate": "2026-09-06",
   "easterVerseId": 1,
+  "dateOverrides": {
+    "2026-12-20": 174,
+    "2026-12-21": 173
+  },
   "slots": [
     5, 54, 12, 72, 28, 139, 61, 105, 17, 99,
     "RESERVED_01",
@@ -47,7 +51,8 @@
     36, 37, 38, 39, 40, 41, 42, 43, 44, 45,
     46, 47, 48, 49, 50, 107, 58, 103, 132, 125,
     "RESERVED_19",
-    36, 140, 66, 108, 128, 11, 113, 43, 89, 31
+    36, 140, 66, 108, 128, 11, 113, 43, 89, 31,
+    174, 173
   ],
   "reserved": {
     "RESERVED_01": { "verseId": 155, "activeFrom": "2026-09-08" },
@@ -65,7 +70,7 @@
     "RESERVED_13": { "verseId": 165, "activeFrom": "2026-11-06" },
     "RESERVED_14": { "verseId": 166, "activeFrom": "2026-12-08" },
     "RESERVED_15": { "verseId": 167, "activeFrom": "2026-12-08" },
-    "RESERVED_16": { "verseId": 173, "activeFrom": "2026-12-19" },
+    "RESERVED_16": { "verseId": null, "activeFrom": null },
     "RESERVED_17": { "verseId": null, "activeFrom": null },
     "RESERVED_18": { "verseId": null, "activeFrom": null },
     "RESERVED_19": { "verseId": null, "activeFrom": null }    

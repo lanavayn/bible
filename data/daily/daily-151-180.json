@@ -1003,6 +1003,67 @@
               }
             }
           ]
+        },
+        {
+          "id": "daily-2026-09-25",
+          "day": 174,
+          "topic": {
+            "ru": "Смирение",
+            "en": "Humility"
+          },
+          "reference_ru": "1 Петра 5:6",
+          "reference_en": "1 Peter 5:6",
+          "text_ru": "Итак смиритесь под крепкую руку Божию, да вознесет вас в свое время.",
+          "text_en": "Humble yourselves therefore under the mighty hand of God, that he may exalt you in due time,",
+          "verse_ref": {
+            "book": "1-peter",
+            "chapter": 5,
+            "verse": "6"
+          },
+          "interpretation_ru": "Смиряйтесь пред Господом и доверяйте Ему, даже когда обстоятельства складываются не так, как мы хотим. Господь заботится о нас.",
+          "interpretation_en": "Humble yourselves before the Lord and trust Him, even when circumstances do not turn out the way we want. The Lord cares for us.",
+          "related": [
+            {
+              "reference_ru": "Псалом 33:5",
+              "reference_en": "Psalm 34:4",
+              "text_ru": "Я взыскал Господа, и Он услышал меня, и от всех опасностей моих избавил меня.",
+              "text_en": "I sought the Lord, and he answered me, and delivered me from all my fears.",
+              "verse_ref_lang": {
+                "ru": {
+                  "book": "psalms",
+                  "chapter": 33,
+                  "verse": "5"
+                },
+                "en": {
+                  "book": "psalms",
+                  "chapter": 34,
+                  "verse": "4"
+                }
+              }
+            },
+            {
+              "reference_ru": "Иакова 4:6",
+              "reference_en": "James 4:6",
+              "text_ru": "Но тем большую дает благодать; посему и сказано: Бог гордым противится, а смиренным дает благодать.",
+              "text_en": "But he gives more grace. Therefore it says, “God resists the proud, but gives grace to the humble.”",
+              "verse_ref": {
+                "book": "james",
+                "chapter": 4,
+                "verse": "6"
+              }
+            },
+            {
+              "reference_ru": "Матфея 11:29",
+              "reference_en": "Matthew 11:29",
+              "text_ru": "Возьмите иго Мое на себя и научитесь от Меня, ибо Я кроток и смирен сердцем, и найдете покой душам вашим.",
+              "text_en": "Take my yoke upon you and learn from me, for I am gentle and humble in heart; and you will find rest for your souls.",
+              "verse_ref": {
+                "book": "matthew",
+                "chapter": 11,
+                "verse": "29"
+              }
+            }
+          ]
         }    
     ]
   }
