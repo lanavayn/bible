@@ -110,22 +110,31 @@
     const reserved = rotationConfig?.reserved && typeof rotationConfig.reserved === "object"
       ? rotationConfig.reserved
       : {};
+    const dateOverrides = rotationConfig?.dateOverrides && typeof rotationConfig.dateOverrides === "object"
+      ? rotationConfig.dateOverrides
+      : {};
     const contentIds = slots.filter(slot => Number.isInteger(slot));
     const reservedSlots = slots.filter(slot => typeof slot === "string");
     const duplicateContentIds = contentIds.filter((id, index) => contentIds.indexOf(id) !== index);
     const invalidReservedSlots = reservedSlots.filter(slot => !Object.hasOwn(reserved, slot));
+    const invalidDateOverrides = Object.entries(dateOverrides)
+      .filter(([dateKey, contentId]) => !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)
+        || !Number.isInteger(contentId)
+        || contentId <= 0);
 
     return {
       valid: Boolean(rotationConfig?.rotationStartDate)
         && slots.length > 0
-        && !invalidReservedSlots.length,
+        && !invalidReservedSlots.length
+        && !invalidDateOverrides.length,
       positionCount: slots.length,
       contentCount: contentIds.length,
       verseCount: contentIds.length,
       reservedCount: reservedSlots.length,
       duplicateContentIds: [...new Set(duplicateContentIds)],
       duplicateVerseIds: [...new Set(duplicateContentIds)],
-      invalidReservedSlots
+      invalidReservedSlots,
+      invalidDateOverrides
     };
   }
 
@@ -207,6 +216,18 @@
       }
 
       if (cursorDateKey === dateKey) {
+        const dateOverride = Number(rotationConfig.dateOverrides?.[cursorDateKey]);
+        if (Number.isInteger(dateOverride) && dateOverride > 0) {
+          return {
+            dateKey,
+            contentId: dateOverride,
+            source: "rotation",
+            slotId: null,
+            rotationSlotIndex: selectedSlotIndex,
+            skipReason: null
+          };
+        }
+
         return {
           dateKey,
           contentId: selectedContentId,

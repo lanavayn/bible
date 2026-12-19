@@ -151,6 +151,27 @@ test("approved rotation accepts repeated verses and reports its configured posit
   }
 });
 
+test("December 20 and 21 select the approved verses without shifting the rotation", () => {
+  const dec20 = selector.selectDailyVerse({ date: "2026-12-20", rotationConfig });
+  const dec21 = selector.selectDailyVerse({ date: "2026-12-21", rotationConfig });
+  const dec22 = selector.selectDailyVerse({ date: "2026-12-22", rotationConfig });
+  const future174 = selector.selectDailyVerse({ date: "2027-06-01", rotationConfig });
+  const future173 = selector.selectDailyVerse({ date: "2027-06-02", rotationConfig });
+
+  assert.equal(dec20.verseId, 174);
+  assert.equal(dec21.verseId, 173);
+  assert.equal(dec20.rotationSlotIndex, 107);
+  assert.equal(dec21.rotationSlotIndex, 108);
+  assert.equal(dec22.verseId, 162);
+  assert.equal(rotationConfig.slots[107], 112);
+  assert.equal(rotationConfig.slots[108], 96);
+  assert.equal(rotationConfig.reserved.RESERVED_16.verseId, null);
+  assert.equal(rotationConfig.slots.at(-2), 174);
+  assert.equal(rotationConfig.slots.at(-1), 173);
+  assert.equal(future174.verseId, 174);
+  assert.equal(future173.verseId, 173);
+});
+
 test("legacy Verse 154 is followed by the approved first rotation verse", () => {
   const legacy = selector.selectDailyVerse({ date: "2026-09-05", rotationConfig });
   const rotation = selector.selectDailyVerse({ date: "2026-09-06", rotationConfig });
@@ -190,6 +211,15 @@ test("an assigned reserved slot is selected only from its activation date", () =
   assert.equal(selector.selectDailyVerse({ date: "2027-01-01", rotationConfig: assignedConfig }).verseId, 21);
   assert.equal(selector.selectDailyVerse({ date: "2027-01-02", rotationConfig: assignedConfig }).verseId, 9999);
   assert.equal(selector.selectDailyVerse({ date: "2027-01-03", rotationConfig: assignedConfig }).verseId, 22);
+});
+
+test("invalid date overrides are rejected without changing ordinary rotations", () => {
+  const invalidConfig = structuredClone(rotationConfig);
+  invalidConfig.dateOverrides["2026-12-20"] = 0;
+
+  assert.equal(selector.validateRotationConfig(invalidConfig).valid, false);
+  assert.equal(selector.validateRotationConfig(invalidConfig).invalidDateOverrides.length, 1);
+  assert.equal(selector.selectDailyVerse({ date: "2026-12-20", rotationConfig: invalidConfig }).skipReason, "rotation-config-invalid");
 });
 
 test("Easter selects Verse 1 and leaves a different scheduled slot for the next date", () => {

@@ -60,6 +60,33 @@ test("JSON endpoint returns Russian verse fields and a Russian direct URL", asyn
   assert.equal(body.facebookPostText.split("\n")[1], body.verseUrl);
 });
 
+test("daily endpoint payload uses DV174 on Dec 20 and DV173 on Dec 21 in both languages", () => {
+  const scenarios = [
+    { date: "2026-12-20T17:00:00.000Z", expectedDay: 174 },
+    { date: "2026-12-21T17:00:00.000Z", expectedDay: 173 }
+  ];
+
+  for (const { date, expectedDay } of scenarios) {
+    const selected = core.getCurrentDailyVerse(new Date(date));
+    assert.equal(selected.expectedDateKey, date.slice(0, 10));
+    assert.equal(selected.day, expectedDay);
+    assert.equal(selected.verse.day, expectedDay);
+
+    for (const language of ["en", "ru"]) {
+      const payload = buildDailyVerseJson(selected, language, "https://bible-uat.netlify.app");
+      const expectedText = language === "ru" ? selected.verse.text_ru : selected.verse.text_en;
+      const expectedReference = language === "ru" ? selected.verse.reference_ru : selected.verse.reference_en;
+      const languagePath = language === "ru" ? "/ru/" : "/";
+
+      assert.equal(payload.day, expectedDay);
+      assert.equal(payload.language, language);
+      assert.equal(payload.text, expectedText);
+      assert.equal(payload.reference, expectedReference);
+      assert.equal(payload.verseUrl, `https://bible-uat.netlify.app${languagePath}?day=${expectedDay}`);
+    }
+  }
+});
+
 test("JSON URL uses the incoming Production origin and invalid language defaults to English", async () => {
   const response = await handler(new Request("https://bibleforall.ca/.netlify/functions/daily-verse-json?lang=fr"));
   const body = await response.json();
