@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { handler } = require("../netlify/functions/facebook-connection-check-ru.js");
 const TEST_TOKEN = "local-connection-test-token";
-const RU_PAGE_ID = "123456789012345";
+const RU_PAGE_ID = "1562435473613399";
 const RU_PAGE_NAME = "Библия для всех - Bible for All.ca";
 
 function response(status, body) {
@@ -58,6 +58,20 @@ test("Russian connection check refuses English Page ID without calling Graph API
     const result = await handler(authorizedEvent());
     assert.equal(result.statusCode, 409);
     assert.equal(JSON.parse(result.body).pageMatches, false);
+  }));
+});
+
+test("Russian connection check refuses the superseded Russian Page ID without calling Graph API", async () => {
+  await withEnvironment({
+    NOTIFICATION_TEST_TOKEN: TEST_TOKEN,
+    FACEBOOK_RU_PAGE_ACCESS_TOKEN: "page-token-test",
+    FACEBOOK_RU_PAGE_ID: "61597619856565"
+  }, async () => withFetch(async () => { throw new Error("Graph should not be called"); }, async () => {
+    const result = await handler(authorizedEvent());
+    assert.equal(result.statusCode, 409);
+    const body = JSON.parse(result.body);
+    assert.equal(body.configuredPageIdMatchesExpected, false);
+    assert.equal(body.pageMatches, false);
   }));
 });
 

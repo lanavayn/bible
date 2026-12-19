@@ -6,6 +6,7 @@ import { buildDailyVerseJson } from "../netlify/functions/daily-verse-json.mjs";
 import { runFacebookVerseOfDay } from "../netlify/functions/facebook-verse-of-day.mjs";
 import handler, {
   FACEBOOK_IMAGE_PATH,
+  EXPECTED_RUSSIAN_PAGE_ID,
   buildRussianFacebookPostText,
   config,
   getTorontoDateTime,
@@ -13,7 +14,7 @@ import handler, {
   runRussianFacebookVerseOfDay
 } from "../netlify/functions/facebook-verse-of-day-ru.mjs";
 
-const PAGE_ID = "123456789012345";
+const PAGE_ID = "1562435473613399";
 const PAGE_NAME = "Библия для всех - Bible for All.ca";
 const PAGE_TOKEN = "russian-test-token-that-must-not-be-logged";
 const SITE_URL = "https://bible-uat.netlify.app";
@@ -111,6 +112,7 @@ test("Russian caption omits an overlong reflection and refuses non-Russian UAT l
 });
 
 test("Russian publisher is restricted to the bible-uat site", () => {
+  assert.equal(EXPECTED_RUSSIAN_PAGE_ID, PAGE_ID);
   assert.equal(getUatSiteUrl("bible-uat", SITE_URL), SITE_URL);
   assert.equal(getUatSiteUrl("lana-bible-2025", "https://bibleforall.ca"), null);
   assert.equal(getUatSiteUrl("bible-uat", "http://bible-uat.netlify.app"), null);
@@ -122,6 +124,7 @@ test("missing or disabled Russian settings and the English Page ID cause no API 
   const fetchImpl = async () => { calls += 1; throw new Error("unexpected API request"); };
   assert.equal((await runRussianFacebookVerseOfDay({ now: PUBLISH_TIME_DST, env: makeEnv({ FACEBOOK_RU_AUTOPUBLISH_ENABLED: undefined }), fetchImpl })).reason, "disabled");
   assert.equal((await runRussianFacebookVerseOfDay({ now: PUBLISH_TIME_DST, env: makeEnv({ FACEBOOK_RU_PAGE_ID: "1444739262063340" }), fetchImpl })).reason, "invalid-russian-page-configuration");
+  assert.equal((await runRussianFacebookVerseOfDay({ now: PUBLISH_TIME_DST, env: makeEnv({ FACEBOOK_RU_PAGE_ID: "61597619856565" }), fetchImpl })).reason, "invalid-russian-page-configuration");
   assert.equal((await runRussianFacebookVerseOfDay({ now: PUBLISH_TIME_DST, env: makeEnv({ FACEBOOK_RU_PAGE_ACCESS_TOKEN: "" }), fetchImpl })).reason, "invalid-russian-page-configuration");
   assert.equal(calls, 0);
 });
@@ -145,9 +148,9 @@ test("publisher checks Page posts then publishes Russian banner through Photos A
   assert.equal(requests.length, 4);
   assert.equal(new URL(requests[0].url).pathname.endsWith("/me"), true);
   assert.equal(new URL(requests[1].url).pathname.endsWith(`/${PAGE_ID}`), true);
-  assert.match(requests[2].url, /\/123456789012345\/posts\?/);
+  assert.match(requests[2].url, /\/1562435473613399\/posts\?/);
   assert.equal(requests[2].options.method, "GET");
-  assert.match(requests[3].url, /\/123456789012345\/photos$/);
+  assert.match(requests[3].url, /\/1562435473613399\/photos$/);
   assert.equal(requests[3].options.method, "POST");
   const body = requests[3].options.body;
   assert.equal(body.get("url"), `${SITE_URL}${FACEBOOK_IMAGE_PATH}`);

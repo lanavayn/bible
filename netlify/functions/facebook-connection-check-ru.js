@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 
 const GRAPH_API_BASE = "https://graph.facebook.com/v27.0";
 const EXPECTED_PAGE_NAME = "Библия для всех - Bible for All.ca";
+const EXPECTED_PAGE_ID = "1562435473613399";
 const ENGLISH_PAGE_ID = "1444739262063340";
 const REQUIRED_PUBLISHING_PERMISSIONS = ["pages_manage_posts", "pages_read_engagement", "pages_show_list"];
 const GRAPH_TIMEOUT_MS = 8000;
@@ -38,6 +39,17 @@ exports.handler = async event => {
       tokenValid: null,
       pageMatches: false,
       permissions: unknownPermissions("The configured Page ID is the English Page ID.")
+    });
+  }
+  if (configuredPageId !== EXPECTED_PAGE_ID) {
+    return jsonResponse(409, {
+      ok: false,
+      error: "FACEBOOK_RU_PAGE_ID does not match the expected Russian Page ID.",
+      configuredPageId,
+      configuredPageIdMatchesExpected: false,
+      tokenValid: null,
+      pageMatches: false,
+      permissions: unknownPermissions("The configured Page ID does not match the expected Russian Page ID.")
     });
   }
 

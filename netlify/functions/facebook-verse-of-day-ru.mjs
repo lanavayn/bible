@@ -4,6 +4,7 @@ import { getStore } from "@netlify/blobs";
 
 const GRAPH_API_BASE = "https://graph.facebook.com/v27.0";
 const ENGLISH_PAGE_ID = "1444739262063340";
+const EXPECTED_RUSSIAN_PAGE_ID = "1562435473613399";
 const FACEBOOK_IMAGE_PATH = "/images/facebook/daily-verse-banner-ru-1200x240.jpg";
 const UAT_SITE_NAME = "bible-uat";
 const UAT_SITE_URL = "https://bible-uat.netlify.app";
@@ -44,7 +45,7 @@ async function runRussianFacebookVerseOfDay({
 
   const pageToken = env.FACEBOOK_RU_PAGE_ACCESS_TOKEN;
   const configuredPageId = String(env.FACEBOOK_RU_PAGE_ID || "").trim();
-  if (!pageToken || !/^\d{5,30}$/.test(configuredPageId) || configuredPageId === ENGLISH_PAGE_ID) {
+  if (!pageToken || configuredPageId !== EXPECTED_RUSSIAN_PAGE_ID || configuredPageId === ENGLISH_PAGE_ID) {
     console.error("[Facebook RU Verse of the Day] Russian Page settings are incomplete or invalid.");
     return result("failed", "invalid-russian-page-configuration", torontoTime.date);
   }
@@ -267,6 +268,7 @@ function result(status, reason, date) {
 
 export {
   FACEBOOK_IMAGE_PATH,
+  EXPECTED_RUSSIAN_PAGE_ID,
   buildRussianFacebookPostText,
   findExistingPost,
   getTorontoDateTime,
