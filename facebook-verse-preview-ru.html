@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Предпросмотр русской публикации Verse of the Day для Facebook в UAT. Публикация не выполняется.">
+  <title>Предпросмотр Facebook — Стих дня | Bible for All UAT</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; background: #f0f2f5; color: #1c1e21; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 28px 14px 48px; }
+    .preview-shell { width: min(100%, 680px); margin: 0 auto; }
+    .preview-notice { margin: 0 0 14px; padding: 11px 14px; border: 1px solid #e2c98e; border-radius: 8px; background: #fff9e8; color: #59431c; font-size: 14px; line-height: 1.45; }
+    .post-card { overflow: hidden; border: 1px solid #dddfe2; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 12%); }
+    .post-header { display: flex; align-items: center; gap: 11px; padding: 16px 16px 10px; }
+    .page-avatar { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border: 1px solid #e6d8bf; border-radius: 50%; background: linear-gradient(145deg, #fff9e9, #ead1a0); color: #65431d; font-family: Georgia, serif; font-size: 13px; font-weight: 700; }
+    .page-name { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .post-status { margin-top: 2px; color: #65676b; font-size: 12px; }
+    .post-copy { padding: 4px 16px 13px; font-size: 15px; line-height: 1.43; overflow-wrap: anywhere; }
+    .post-copy p { margin: 0; }
+    .verse-link { display: inline-block; margin-top: 2px; color: #216fdb; text-decoration: none; }
+    .verse-link:hover { text-decoration: underline; }
+    .more-button { display: block; margin: 3px 0 0; padding: 0; border: 0; background: transparent; color: #65676b; cursor: pointer; font: inherit; font-weight: 700; }
+    .more-button:hover { text-decoration: underline; }
+    .expanded-copy { margin-top: 10px; }
+    .expanded-copy p + p { margin-top: 10px; }
+    .post-image { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; background: #f6eddb; }
+    .post-actions { display: flex; justify-content: space-around; gap: 8px; padding: 11px 12px; border-top: 1px solid #dddfe2; color: #65676b; font-size: 14px; font-weight: 600; }
+    .load-error { padding: 18px; color: #8a1c1c; }
+    [hidden] { display: none !important; }
+    @media (max-width: 480px) { body { padding: 14px 0 28px; } .preview-notice { margin: 0 10px 10px; font-size: 13px; } .post-card { border-right: 0; border-left: 0; border-radius: 0; } .post-copy { padding-right: 14px; padding-left: 14px; font-size: 15px; } .post-header { padding-right: 14px; padding-left: 14px; } }
+  </style>
+</head>
+<body>
+  <main class="preview-shell">
+    <p class="preview-notice"><strong>Предпросмотр UAT · пост не опубликован.</strong> Макет загружает текущий русский стих из UAT и не обращается к Facebook API.</p>
+    <article class="post-card" aria-label="Предпросмотр публикации Facebook">
+      <header class="post-header">
+        <div class="page-avatar" aria-hidden="true">БФВ</div>
+        <div>
+          <div class="page-name">Библия для всех - Bible for All.ca</div>
+          <div class="post-status">Предпросмотр публикации UAT</div>
+        </div>
+      </header>
+      <section id="post-content" hidden>
+        <div class="post-copy">
+          <p id="post-intro"></p>
+          <a id="verse-link" class="verse-link"></a>
+          <button id="more-button" class="more-button" type="button" aria-expanded="false" aria-controls="expanded-copy">Ещё</button>
+          <div id="expanded-copy" class="expanded-copy" hidden>
+            <p id="full-verse"></p>
+            <p id="reflection" hidden></p>
+          </div>
+        </div>
+        <img id="banner" class="post-image" width="1200" height="240" alt="Русский баннер «Стих дня» с открытой Библией">
+        <div class="post-actions" aria-hidden="true"><span>Нравится</span><span>Комментировать</span><span>Поделиться</span></div>
+      </section>
+      <p id="loading" class="post-copy" role="status">Загружается текущий стих UAT…</p>
+      <p id="load-error" class="load-error" role="alert" hidden>Не удалось загрузить текущий стих UAT. Попробуйте позже.</p>
+    </article>
+  </main>
+  <script>
+    const UAT_ORIGIN = "https://bible-uat.netlify.app";
+    const BANNER_PATH = "/images/facebook/daily-verse-banner-ru-1200x240.jpg";
+    const loading = document.getElementById("loading");
+    const postContent = document.getElementById("post-content");
+    const loadError = document.getElementById("load-error");
+    const moreButton = document.getElementById("more-button");
+    const expandedCopy = document.getElementById("expanded-copy");
+
+    moreButton.addEventListener("click", () => {
+      const expanded = moreButton.getAttribute("aria-expanded") !== "true";
+      moreButton.setAttribute("aria-expanded", String(expanded));
+      expandedCopy.hidden = !expanded;
+      moreButton.textContent = expanded ? "Свернуть" : "Ещё";
+    });
+
+    async function loadRussianUatPostPreview() {
+      try {
+        const response = await fetch(`${UAT_ORIGIN}/.netlify/functions/daily-verse-json?lang=ru`, { cache: "no-store" });
+        if (!response.ok) throw new Error("UAT verse request failed");
+        const verse = await response.json();
+        const blocks = String(verse.facebookPostText || "").split("\n\n");
+        const introAndLink = (blocks[0] || "").split("\n");
+        const intro = introAndLink[0] || "";
+        const verseUrl = introAndLink[1] || "";
+        if (!intro.startsWith(`${verse.reference} — `) || !verseUrl.startsWith(`${UAT_ORIGIN}/ru/?day=`) || !verse.text || !verse.reference || blocks[1] !== verse.text) {
+          throw new Error("UAT Russian verse payload was incomplete");
+        }
+
+        document.getElementById("post-intro").textContent = intro;
+        const link = document.getElementById("verse-link");
+        link.href = verseUrl;
+        link.textContent = verseUrl;
+        document.getElementById("full-verse").textContent = verse.text;
+        const reflection = blocks[2] || "";
+        if (reflection) {
+          const reflectionNode = document.getElementById("reflection");
+          reflectionNode.textContent = reflection;
+          reflectionNode.hidden = false;
+        } else {
+          document.getElementById("reflection").remove();
+        }
+        document.getElementById("banner").src = `${UAT_ORIGIN}${BANNER_PATH}`;
+        loading.hidden = true;
+        postContent.hidden = false;
+      } catch {
+        loading.hidden = true;
+        loadError.hidden = false;
+      }
+    }
+
+    loadRussianUatPostPreview();
+  </script>
+</body>
+</html>

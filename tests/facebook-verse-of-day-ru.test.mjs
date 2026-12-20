@@ -85,29 +85,33 @@ test("Russian banner is a 1200x240 JPEG with the requested Russian labels", asyn
   assert.ok(image.length > 0 && image.length < 1024 * 1024);
 });
 
-test("Russian caption uses project translation and the /ru/?day link in requested order", () => {
+test("Russian caption matches the English reference-intro-link-verse-reflection order using Russian data", () => {
   const selection = notificationCore.getCurrentDailyVerse(PUBLISH_TIME_DST);
   const verse = getExpectedVerse();
   const caption = getExpectedCaption();
   const expectedUrl = `${SITE_URL}/ru/?day=${selection.day}`;
   const parts = caption.split("\n\n");
+  const introAndLink = parts[0].split("\n");
   assert.equal(verse.language, "ru");
   assert.equal(verse.text, selection.verse.text_ru);
   assert.equal(verse.reference, selection.verse.reference_ru);
   assert.equal(verse.verseUrl, expectedUrl);
-  assert.equal(parts[0], "📖 Стих дня");
+  assert.match(introAndLink[0], new RegExp(`^${selection.verse.reference_ru} — `));
+  assert.match(introAndLink[0], /…$/);
+  assert.equal(introAndLink[1], expectedUrl);
   assert.equal(parts[1], selection.verse.text_ru);
-  assert.equal(parts[2], selection.verse.reference_ru);
-  assert.equal(parts.at(-1), expectedUrl);
-  if (selection.verse.interpretation_ru?.length <= 140) {
-    assert.equal(parts[3], selection.verse.interpretation_ru);
+  assert.equal(parts.at(-1), selection.verse.interpretation_ru);
+  assert.equal(caption, verse.facebookPostText);
+  if (selection.verse.interpretation_ru?.length <= 90) {
+    assert.equal(parts[2], selection.verse.interpretation_ru);
   }
+  assert.equal(caption.includes("📖 Стих дня"), false);
   assert.equal(caption.includes(selection.verse.text_en), false);
 });
 
 test("Russian caption omits an overlong reflection and refuses non-Russian UAT links", () => {
   const verse = { text: "Русский стих", reference: "Псалом 1:1", verseUrl: `${SITE_URL}/ru/?day=1` };
-  assert.equal(buildRussianFacebookPostText(verse, "x".repeat(141)), "📖 Стих дня\n\nРусский стих\n\nПсалом 1:1\n\nhttps://bible-uat.netlify.app/ru/?day=1");
+  assert.equal(buildRussianFacebookPostText(verse, "x".repeat(91)), "Псалом 1:1 — Русский стих\nhttps://bible-uat.netlify.app/ru/?day=1\n\nРусский стих");
   assert.equal(buildRussianFacebookPostText({ ...verse, verseUrl: "https://bible-uat.netlify.app/?day=1" }), "");
 });
 
