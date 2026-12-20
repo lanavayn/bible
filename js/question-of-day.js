@@ -88,16 +88,11 @@ window.renderQuestionOfDay = async function renderQuestionOfDay(rootId = "questi
         ? questions
             .filter(question => Number(question.day) <= Number(todaySelection.questionId))
             .map(question => Number(question.day))
-        : rotationConfig.slots.filter(Number.isInteger)
+        : [
+            ...rotationConfig.slots.filter(Number.isInteger),
+            ...Object.values(rotationConfig.insertions || {}).filter(Number.isInteger)
+          ]
     );
-
-    for (const assignment of Object.values(rotationConfig.reserved || {})) {
-      const questionId = Number(assignment?.questionId);
-      if (Number.isInteger(questionId) && questionId > 0
-        && (!assignment.activeFrom || todayDateKey >= assignment.activeFrom)) {
-        searchableQuestionIds.add(questionId);
-      }
-    }
 
     function getQuestionIndexForDate(dateKey) {
       const selection = getQuestionSelection(dateKey, rotationConfig);
