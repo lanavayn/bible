@@ -102,7 +102,7 @@ test("Russian caption matches the English reference-intro-link-verse-reflection 
   assert.equal(parts[1], selection.verse.text_ru);
   assert.equal(parts.at(-1), selection.verse.interpretation_ru);
   assert.equal(caption, verse.facebookPostText);
-  if (selection.verse.interpretation_ru?.length <= 90) {
+  if (selection.verse.interpretation_ru?.length <= 140) {
     assert.equal(parts[2], selection.verse.interpretation_ru);
   }
   assert.equal(caption.includes("📖 Стих дня"), false);
@@ -111,7 +111,7 @@ test("Russian caption matches the English reference-intro-link-verse-reflection 
 
 test("Russian caption omits an overlong reflection and refuses non-Russian UAT links", () => {
   const verse = { text: "Русский стих", reference: "Псалом 1:1", verseUrl: `${SITE_URL}/ru/?day=1` };
-  assert.equal(buildRussianFacebookPostText(verse, "x".repeat(91)), "Псалом 1:1 — Русский стих\nhttps://bible-uat.netlify.app/ru/?day=1\n\nРусский стих");
+  assert.equal(buildRussianFacebookPostText(verse, "x".repeat(141)), "Псалом 1:1 — Русский стих\nhttps://bible-uat.netlify.app/ru/?day=1\n\nРусский стих");
   assert.equal(buildRussianFacebookPostText({ ...verse, verseUrl: "https://bible-uat.netlify.app/?day=1" }), "");
 });
 

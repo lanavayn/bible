@@ -11,7 +11,7 @@ const UAT_SITE_URL = "https://bible-uat.netlify.app";
 const TORONTO_TIME_ZONE = "America/Toronto";
 const REQUEST_TIMEOUT_MS = 10000;
 const START_MINUTE_GRACE = 10;
-const MAX_FACEBOOK_REFLECTION_LENGTH = 90;
+const MAX_FACEBOOK_REFLECTION_LENGTH = 140;
 const inFlightTorontoDates = new Set();
 
 export const config = {
