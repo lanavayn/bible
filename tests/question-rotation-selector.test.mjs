@@ -98,6 +98,7 @@ test("adding Question 131 after the second cycle begins preserves history and sh
     assert.equal(selector.selectQuestionRotation({ date, rotationConfig: updatedConfig }).questionId, priorQuestionId, `${date} must remain unchanged`);
     assert.equal(updatedConfig.history[date], priorQuestionId, `${date} must be archived`);
   }
+  assert.equal(updatedConfig.rotationStartDate, "2027-04-29");
   assert.equal(selector.selectQuestionRotation({ date: "2027-05-01", rotationConfig: updatedConfig }).questionId, 7);
   assert.equal(selector.selectQuestionRotation({ date: "2027-05-02", rotationConfig: updatedConfig }).questionId, 131);
   assert.equal(selector.selectQuestionRotation({ date: new Date("2027-05-02T03:59:59.000Z"), rotationConfig: updatedConfig }).questionId, 7);
@@ -108,10 +109,19 @@ test("adding Question 131 after the second cycle begins preserves history and sh
   assert.equal(updatedConfig.slots.length, 131);
   assert.equal(new Set(updatedConfig.slots).size, 131);
   assert.deepEqual([...updatedConfig.slots].sort((a, b) => a - b), Array.from({ length: 131 }, (_, i) => i + 1));
-  const lastDay = selector.addDaysToDateKey("2027-05-02", 130);
-  assert.equal(lastDay, "2027-09-09");
-  assert.equal(selector.selectQuestionRotation({ date: lastDay, rotationConfig: updatedConfig }).questionId, updatedConfig.slots.at(-1));
-  assert.equal(selector.selectQuestionRotation({ date: "2027-09-10", rotationConfig: updatedConfig }).questionId, 131);
+  assert.deepEqual(updatedConfig.slots.slice(0, 5), [125, 63, 7, 131, 93]);
+
+  const secondRound = [];
+  for (let date = "2027-04-29"; date <= "2027-09-06"; date = selector.addDaysToDateKey(date, 1)) {
+    secondRound.push(selector.selectQuestionRotation({ date, rotationConfig: updatedConfig }).questionId);
+  }
+  assert.equal(secondRound.length, 131);
+  assert.equal(new Set(secondRound).size, 131);
+  for (const id of [125, 63, 7]) {
+    assert.equal(secondRound.filter(questionId => questionId === id).length, 1, `Question ${id} must occur once in the second round`);
+  }
+  assert.equal(selector.selectQuestionRotation({ date: "2027-09-06", rotationConfig: updatedConfig }).questionId, updatedConfig.slots.at(-1));
+  assert.equal(selector.selectQuestionRotation({ date: "2027-09-07", rotationConfig: updatedConfig }).questionId, 125);
 });
 
 test("all scheduled questions have Russian and English records", () => {

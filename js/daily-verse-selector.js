@@ -470,19 +470,20 @@
     const elapsedDays = Math.floor(
       (dateKeyToUtc(effectiveDate) - dateKeyToUtc(rotationConfig.rotationStartDate)) / 86400000
     );
-    const nextSlotIndex = elapsedDays % rotationConfig.slots.length;
-    const remainingQueue = [
-      ...rotationConfig.slots.slice(nextSlotIndex),
-      ...rotationConfig.slots.slice(0, nextSlotIndex)
-    ];
+    const completedCycles = Math.floor(elapsedDays / rotationConfig.slots.length);
+    const currentCycleStartOffset = completedCycles * rotationConfig.slots.length;
+    const currentCycleStartDate = addDaysToDateKey(rotationConfig.rotationStartDate, currentCycleStartOffset);
+    const nextSlotIndex = elapsedDays - currentCycleStartOffset;
+    const updatedQueue = [...rotationConfig.slots];
+    updatedQueue.splice(nextSlotIndex, 0, questionId);
 
     return {
       valid: true,
       rotationConfig: {
         ...rotationConfig,
-        rotationStartDate: effectiveDate,
+        rotationStartDate: currentCycleStartDate,
         history,
-        slots: [questionId, ...remainingQueue]
+        slots: updatedQueue
       }
     };
   }
