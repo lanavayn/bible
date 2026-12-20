@@ -138,6 +138,124 @@
     };
   }
 
+  function validateDailyRotationConfig(rotationConfig) {
+    const slots = Array.isArray(rotationConfig?.slots) ? rotationConfig.slots : [];
+    const insertions = rotationConfig?.insertions && typeof rotationConfig.insertions === "object"
+      ? rotationConfig.insertions
+      : {};
+    const invalidSlots = slots
+      .map((contentId, index) => ({ contentId, index }))
+      .filter(({ contentId }) => !Number.isInteger(contentId) || contentId <= 0);
+    const invalidInsertions = Object.entries(insertions)
+      .filter(([dateKey, contentId]) => !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)
+        || !Number.isInteger(contentId)
+        || contentId <= 0);
+    const easterStartDate = String(rotationConfig?.easterStartDate || "");
+    const easterEndDate = String(rotationConfig?.easterEndDate || "");
+    const easterVerseId = Number(rotationConfig?.easterVerseId);
+
+    return {
+      valid: Boolean(rotationConfig?.rotationStartDate)
+        && slots.length > 0
+        && !invalidSlots.length
+        && !invalidInsertions.length
+        && /^\d{4}-\d{2}-\d{2}$/.test(easterStartDate)
+        && /^\d{4}-\d{2}-\d{2}$/.test(easterEndDate)
+        && Number.isInteger(easterVerseId)
+        && easterVerseId > 0
+        && dateKeyToUtc(easterEndDate) >= dateKeyToUtc(easterStartDate),
+      positionCount: slots.length,
+      insertions,
+      invalidSlots,
+      invalidInsertions
+    };
+  }
+
+  function getDailyEasterDayNumber(dateKey, rotationConfig) {
+    const dateYear = Number(dateKey.slice(0, 4));
+    const configuredYear = Number(String(rotationConfig.easterStartDate).slice(0, 4));
+    const startDate = dateYear === configuredYear
+      ? rotationConfig.easterStartDate
+      : getGregorianEasterDateKey(dateYear);
+    const sequenceLength = Math.floor(
+      (dateKeyToUtc(rotationConfig.easterEndDate) - dateKeyToUtc(rotationConfig.easterStartDate)) / 86400000
+    ) + 1;
+    const endDate = dateYear === configuredYear
+      ? rotationConfig.easterEndDate
+      : addDaysToDateKey(startDate, sequenceLength - 1);
+
+    if (dateKey < startDate || dateKey > endDate) return null;
+    return Math.floor((dateKeyToUtc(dateKey) - dateKeyToUtc(startDate)) / 86400000) + 1;
+  }
+
+  function getDailyRotationSelection(dateKey, rotationConfig) {
+    const validation = validateDailyRotationConfig(rotationConfig);
+    if (!validation.valid) {
+      return {
+        dateKey,
+        contentId: null,
+        source: "rotation",
+        skipReason: "rotation-config-invalid",
+        validation
+      };
+    }
+
+    const slots = rotationConfig.slots;
+    let ordinarySlotIndex = 0;
+
+    for (let cursorDateKey = rotationConfig.rotationStartDate; cursorDateKey <= dateKey; cursorDateKey = addDaysToDateKey(cursorDateKey, 1)) {
+      const easterDayNumber = getDailyEasterDayNumber(cursorDateKey, rotationConfig);
+      if (easterDayNumber !== null) {
+        if (cursorDateKey === dateKey) {
+          return {
+            dateKey,
+            contentId: Number(rotationConfig.easterVerseId) + easterDayNumber - 1,
+            source: "easter",
+            slotId: null,
+            rotationSlotIndex: null,
+            skipReason: null
+          };
+        }
+        continue;
+      }
+
+      const insertedContentId = validation.insertions[cursorDateKey];
+      if (Number.isInteger(insertedContentId) && insertedContentId > 0) {
+        if (cursorDateKey === dateKey) {
+          return {
+            dateKey,
+            contentId: insertedContentId,
+            source: "insertion",
+            slotId: null,
+            rotationSlotIndex: ordinarySlotIndex,
+            skipReason: null
+          };
+        }
+        continue;
+      }
+
+      const contentId = slots[ordinarySlotIndex % slots.length];
+      if (cursorDateKey === dateKey) {
+        return {
+          dateKey,
+          contentId,
+          source: "rotation",
+          slotId: null,
+          rotationSlotIndex: ordinarySlotIndex % slots.length,
+          skipReason: null
+        };
+      }
+      ordinarySlotIndex += 1;
+    }
+
+    return {
+      dateKey,
+      contentId: null,
+      source: "rotation",
+      skipReason: "rotation-date-before-start"
+    };
+  }
+
   function getRotationSelection(dateKey, rotationConfig, { skipEaster = false, easterContentId = null } = {}) {
     const validation = validateRotationConfig(rotationConfig);
     if (!validation.valid) {
@@ -266,10 +384,12 @@
       };
     }
 
-    const selection = getRotationSelection(dateKey, rotationConfig, {
-      skipEaster: true,
-      easterContentId: rotationConfig.easterVerseId
-    });
+    const selection = Object.hasOwn(rotationConfig, "insertions")
+      ? getDailyRotationSelection(dateKey, rotationConfig)
+      : getRotationSelection(dateKey, rotationConfig, {
+          skipEaster: true,
+          easterContentId: rotationConfig.easterVerseId
+        });
     return {
       ...selection,
       verseId: selection.contentId,
@@ -297,6 +417,7 @@
     isEasterDate,
     selectDailyVerse,
     selectQuestionRotation,
+    validateDailyRotationConfig,
     validateRotationConfig
   };
 

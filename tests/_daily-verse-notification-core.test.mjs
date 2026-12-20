@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const selector = require("../js/daily-verse-selector.js");
 const core = require("../netlify/functions/_daily-verse-notification-core.js");
 const rotationConfig = JSON.parse(
@@ -130,46 +131,85 @@ test("OneSignal rejection logs safe provider status and code without the respons
   }
 });
 
-test("approved rotation accepts repeated verses and reports its configured positions", () => {
-  const validation = selector.validateRotationConfig(rotationConfig);
-  const verseIds = rotationConfig.slots.filter(Number.isInteger);
+test("daily rotation uses ordinary verse IDs and has no reserved slots", () => {
+  const validation = selector.validateDailyRotationConfig(rotationConfig);
+  const verseIds = rotationConfig.slots;
   const duplicateIds = [...new Set(verseIds.filter((id, index) => verseIds.indexOf(id) !== index))];
 
   assert.equal(validation.valid, true);
   assert.equal(validation.positionCount, rotationConfig.slots.length);
-  assert.equal(validation.verseCount, verseIds.length);
-  assert.equal(validation.reservedCount, rotationConfig.slots.filter(slot => typeof slot === "string").length);
-  assert.deepEqual(validation.duplicateVerseIds, duplicateIds);
+  assert.equal(verseIds.every(Number.isInteger), true);
+  assert.equal(Object.hasOwn(rotationConfig, "reserved"), false);
+  assert.equal(Object.hasOwn(rotationConfig, "dateOverrides"), false);
+  assert.equal(rotationConfig.insertions["2026-12-20"], 174);
+  assert.equal(rotationConfig.insertions["2026-12-21"], 173);
   assert.equal(duplicateIds.length > 0, true);
-  assert.equal(verseIds.includes(1), true);
-  assert.equal(verseIds.includes(50), true);
   assert.equal(verseIds.includes(55), true);
   assert.equal(verseIds.includes(88), true);
 
   for (const verseId of [150, 151, 152, 153, 154]) {
     assert.equal(verseIds.includes(verseId), true);
   }
+
+  const scheduledIds = new Set([
+    ...verseIds,
+    ...Object.values(rotationConfig.insertions),
+    ...Array.from({ length: 50 }, (_, index) => rotationConfig.easterVerseId + index)
+  ]);
+  for (let verseId = 1; verseId <= 174; verseId += 1) {
+    assert.equal(scheduledIds.has(verseId), true, `DV${verseId} should remain scheduled`);
+  }
 });
 
-test("December 20 and 21 select the approved verses without shifting the rotation", () => {
+test("December insertions keep their dates and shift ordinary verses without losing them", () => {
   const dec20 = selector.selectDailyVerse({ date: "2026-12-20", rotationConfig });
   const dec21 = selector.selectDailyVerse({ date: "2026-12-21", rotationConfig });
   const dec22 = selector.selectDailyVerse({ date: "2026-12-22", rotationConfig });
-  const future174 = selector.selectDailyVerse({ date: "2027-06-01", rotationConfig });
-  const future173 = selector.selectDailyVerse({ date: "2027-06-02", rotationConfig });
+  const dec23 = selector.selectDailyVerse({ date: "2026-12-23", rotationConfig });
+  const dec24 = selector.selectDailyVerse({ date: "2026-12-24", rotationConfig });
+  const future174 = selector.selectDailyVerse({ date: "2027-05-29", rotationConfig });
+  const future173 = selector.selectDailyVerse({ date: "2027-05-30", rotationConfig });
 
   assert.equal(dec20.verseId, 174);
   assert.equal(dec21.verseId, 173);
-  assert.equal(dec20.rotationSlotIndex, 107);
-  assert.equal(dec21.rotationSlotIndex, 108);
+  assert.equal(dec20.source, "insertion");
+  assert.equal(dec21.source, "insertion");
+  assert.equal(dec20.rotationSlotIndex, 105);
+  assert.equal(dec21.rotationSlotIndex, 105);
   assert.equal(dec22.verseId, 162);
-  assert.equal(rotationConfig.slots[107], 112);
-  assert.equal(rotationConfig.slots[108], 96);
-  assert.equal(rotationConfig.reserved.RESERVED_16.verseId, null);
-  assert.equal(rotationConfig.slots.at(-2), 174);
-  assert.equal(rotationConfig.slots.at(-1), 173);
+  assert.equal(dec22.source, "insertion");
+  assert.equal(dec23.verseId, 112);
+  assert.equal(dec24.verseId, 96);
+  assert.equal(new Set([25, dec20.verseId, dec21.verseId, dec22.verseId, dec23.verseId, dec24.verseId]).size, 6);
+
+  for (const [date, verseId] of [
+    ["2027-01-02", 163],
+    ["2027-01-13", 164],
+    ["2027-01-24", 165],
+    ["2027-02-04", 166],
+    ["2027-02-15", 167],
+    ["2027-07-16", 168],
+    ["2027-07-27", 169]
+  ]) {
+    const inserted = selector.selectDailyVerse({ date, rotationConfig });
+    assert.equal(inserted.verseId, verseId, `${date} should retain inserted DV${verseId}`);
+    assert.equal(inserted.source, "insertion");
+  }
+
   assert.equal(future174.verseId, 174);
   assert.equal(future173.verseId, 173);
+});
+
+test("all selections before Dec 20 retain their previous date and verse", () => {
+  const selections = [];
+  for (let date = rotationConfig.rotationStartDate; date <= "2026-12-19"; date = selector.addDaysToDateKey(date, 1)) {
+    const selection = selector.selectDailyVerse({ date, rotationConfig });
+    selections.push([date, selection.verseId, selection.source]);
+  }
+
+  const fingerprint = crypto.createHash("sha256").update(JSON.stringify(selections)).digest("hex");
+  assert.equal(selections.length, 105);
+  assert.equal(fingerprint, "ba687df3c34648f3a140c219d95b98cf4cd94ff0b973246691bd4800b23889b2");
 });
 
 test("legacy Verse 154 is followed by the approved first rotation verse", () => {
@@ -191,34 +231,12 @@ test("the first rotation verse follows the preceding calendar selection", () => 
   assert.equal(current.verseId, 5);
 });
 
-test("an empty reserved slot skips forward without repeating a verse", () => {
-  const emptyConfig = structuredClone(rotationConfig);
-  emptyConfig.rotationStartDate = "2027-01-01";
-  emptyConfig.slots = [21, "RESERVED_20", 22, 23];
-  emptyConfig.reserved.RESERVED_20 = null;
-
-  assert.equal(selector.selectDailyVerse({ date: "2027-01-01", rotationConfig: emptyConfig }).verseId, 21);
-  assert.equal(selector.selectDailyVerse({ date: "2027-01-02", rotationConfig: emptyConfig }).verseId, 22);
-  assert.equal(selector.selectDailyVerse({ date: "2027-01-03", rotationConfig: emptyConfig }).verseId, 23);
-});
-
-test("an assigned reserved slot is selected only from its activation date", () => {
-  const assignedConfig = structuredClone(rotationConfig);
-  assignedConfig.rotationStartDate = "2027-01-01";
-  assignedConfig.slots = [21, "RESERVED_20", 22, 23];
-  assignedConfig.reserved.RESERVED_20 = { verseId: 9999, activeFrom: "2027-01-02" };
-
-  assert.equal(selector.selectDailyVerse({ date: "2027-01-01", rotationConfig: assignedConfig }).verseId, 21);
-  assert.equal(selector.selectDailyVerse({ date: "2027-01-02", rotationConfig: assignedConfig }).verseId, 9999);
-  assert.equal(selector.selectDailyVerse({ date: "2027-01-03", rotationConfig: assignedConfig }).verseId, 22);
-});
-
-test("invalid date overrides are rejected without changing ordinary rotations", () => {
+test("invalid date insertions are rejected", () => {
   const invalidConfig = structuredClone(rotationConfig);
-  invalidConfig.dateOverrides["2026-12-20"] = 0;
+  invalidConfig.insertions["2026-12-20"] = 0;
 
-  assert.equal(selector.validateRotationConfig(invalidConfig).valid, false);
-  assert.equal(selector.validateRotationConfig(invalidConfig).invalidDateOverrides.length, 1);
+  assert.equal(selector.validateDailyRotationConfig(invalidConfig).valid, false);
+  assert.equal(selector.validateDailyRotationConfig(invalidConfig).invalidInsertions.length, 1);
   assert.equal(selector.selectDailyVerse({ date: "2026-12-20", rotationConfig: invalidConfig }).skipReason, "rotation-config-invalid");
 });
 
@@ -238,39 +256,43 @@ test("Easter selects Verse 1 and leaves a different scheduled slot for the next 
   assert.match(selector.getGregorianEasterDateKey(2037), /^2037-\d{2}-\d{2}$/);
 });
 
-function makeFilledEasterRotation() {
-  const config = structuredClone(rotationConfig);
-  for (const [offset, id] of [[16, 173], [17, 174], [18, 175]]) {
-    const slotId = `RESERVED_${String(offset).padStart(2, "0")}`;
-    const slotIndex = config.slots.indexOf(slotId);
-    assert.notEqual(slotIndex, -1, `${slotId} should exist in the configured rotation`);
-    config.reserved[slotId] = { verseId: id, activeFrom: config.rotationStartDate };
-  }
-  return config;
-}
+test("Easter DV1–DV50 use the full 50-day window and pause ordinary slots", () => {
+  const beforeEaster = selector.selectDailyVerse({ date: "2027-03-27", rotationConfig });
+  const easterSunday = selector.selectDailyVerse({ date: "2027-03-28", rotationConfig });
+  const easterMonday = selector.selectDailyVerse({ date: "2027-03-29", rotationConfig });
+  const pentecost = selector.selectDailyVerse({ date: "2027-05-16", rotationConfig });
+  const afterEaster = selector.selectDailyVerse({ date: "2027-05-17", rotationConfig });
 
-test("Easter and Pentecost retain the consecutive DV1–DV50 schedule in the extended rotation", () => {
-  const plannedConfig = makeFilledEasterRotation();
+  assert.equal(beforeEaster.verseId, 103);
+  assert.equal(easterSunday.verseId, 1);
+  assert.equal(easterSunday.source, "easter");
+  assert.equal(easterMonday.verseId, 2);
+  assert.equal(pentecost.verseId, 50);
+  assert.equal(pentecost.source, "easter");
+  assert.equal(afterEaster.verseId, 132);
+  assert.equal(afterEaster.rotationSlotIndex, beforeEaster.rotationSlotIndex + 1);
 
+  const easterIds = [];
   for (let offset = 0; offset < 50; offset += 1) {
     const date = selector.addDaysToDateKey("2027-03-28", offset);
-    const selection = selector.selectDailyVerse({ date, rotationConfig: plannedConfig });
+    const selection = selector.selectDailyVerse({ date, rotationConfig });
     assert.equal(selection.verseId, offset + 1, `${date} should select DV${offset + 1}`);
+    easterIds.push(selection.verseId);
   }
+  assert.equal(new Set(easterIds).size, 50);
 });
 
 test("website and notification selection agree during the Easter DV1–DV50 sequence", () => {
-  const plannedConfig = makeFilledEasterRotation();
   const rotationConfigPath = fileURLToPath(new URL("../data/daily/verse-rotation.json", import.meta.url));
   const originalReadFileSync = fs.readFileSync;
   fs.readFileSync = function (filePath, ...args) {
-    if (path.resolve(String(filePath)) === rotationConfigPath) return JSON.stringify(plannedConfig);
+    if (path.resolve(String(filePath)) === rotationConfigPath) return JSON.stringify(rotationConfig);
     return originalReadFileSync.call(this, filePath, ...args);
   };
 
   try {
     for (const [date, expectedVerseId] of [["2027-03-28", 1], ["2027-03-29", 2], ["2027-05-16", 50]]) {
-      const websiteSelection = selector.selectDailyVerse({ date, rotationConfig: plannedConfig });
+      const websiteSelection = selector.selectDailyVerse({ date, rotationConfig });
       const notificationSelection = core.getDailyVerseForNotification({}, makeTorontoNoonUtc(date));
       assert.equal(websiteSelection.verseId, expectedVerseId);
       assert.equal(notificationSelection.day, websiteSelection.verseId);
