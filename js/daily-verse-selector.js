@@ -445,6 +445,48 @@
     return { dateKey, contentId, questionId: contentId, source: "rotation", slotId: null, rotationSlotIndex, skipReason: null };
   }
 
+  function addQuestionToRotation({ questionId, effectiveDate, rotationConfig } = {}) {
+    const validation = validateQuestionRotationConfig(rotationConfig);
+    if (!validation.valid
+      || !Number.isInteger(questionId)
+      || questionId <= 0
+      || rotationConfig.slots.includes(questionId)
+      || !/^\d{4}-\d{2}-\d{2}$/.test(String(effectiveDate || ""))
+      || effectiveDate < rotationConfig.rotationStartDate) {
+      return { valid: false, reason: "question-rotation-config-invalid" };
+    }
+
+    const history = { ...(rotationConfig.history || {}) };
+    for (let dateKey = rotationConfig.rotationStartDate; dateKey < effectiveDate; dateKey = addDaysToDateKey(dateKey, 1)) {
+      if (!Number.isInteger(history[dateKey])) {
+        const priorSelection = selectQuestionRotation({ date: dateKey, rotationConfig });
+        if (!Number.isInteger(priorSelection.questionId)) {
+          return { valid: false, reason: "question-history-unavailable", dateKey };
+        }
+        history[dateKey] = priorSelection.questionId;
+      }
+    }
+
+    const elapsedDays = Math.floor(
+      (dateKeyToUtc(effectiveDate) - dateKeyToUtc(rotationConfig.rotationStartDate)) / 86400000
+    );
+    const nextSlotIndex = elapsedDays % rotationConfig.slots.length;
+    const remainingQueue = [
+      ...rotationConfig.slots.slice(nextSlotIndex),
+      ...rotationConfig.slots.slice(0, nextSlotIndex)
+    ];
+
+    return {
+      valid: true,
+      rotationConfig: {
+        ...rotationConfig,
+        rotationStartDate: effectiveDate,
+        history,
+        slots: [questionId, ...remainingQueue]
+      }
+    };
+  }
+
   const api = {
     TORONTO_TIME_ZONE,
     addDaysToDateKey,
@@ -455,6 +497,7 @@
     isEasterDate,
     selectDailyVerse,
     selectQuestionRotation,
+    addQuestionToRotation,
     validateDailyRotationConfig,
     validateQuestionRotationConfig,
     validateRotationConfig

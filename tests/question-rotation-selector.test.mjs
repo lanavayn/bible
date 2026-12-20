@@ -74,17 +74,44 @@ test("Toronto local date selects the question at midnight across standard and da
   assert.equal(atSummerMidnight.rotationSlotIndex, 33);
 });
 
-test("adding a question at tomorrow's queue position shows it tomorrow and shifts the rest", () => {
-  const nextDate = "2026-12-21";
-  const updatedConfig = structuredClone(rotationConfig);
-  const nextIndex = Math.floor((Date.parse(`${nextDate}T00:00:00Z`) - Date.parse(`${updatedConfig.rotationStartDate}T00:00:00Z`)) / 86400000)
-    % updatedConfig.slots.length;
-  updatedConfig.slots.splice(nextIndex, 0, 131);
+test("adding Question 131 after the second cycle begins preserves history and shifts the queue", () => {
+  const before = date => selector.selectQuestionRotation({ date, rotationConfig }).questionId;
+  const datesAlreadyShown = [];
+  for (let date = rotationConfig.rotationStartDate; date < "2027-05-02"; date = selector.addDaysToDateKey(date, 1)) {
+    datesAlreadyShown.push([date, before(date)]);
+  }
+  const updated = selector.addQuestionToRotation({
+    questionId: 131,
+    effectiveDate: "2027-05-02",
+    rotationConfig
+  });
 
-  assert.equal(selector.selectQuestionRotation({ date: "2026-12-20", rotationConfig: updatedConfig }).questionId, 125);
-  assert.equal(selector.selectQuestionRotation({ date: nextDate, rotationConfig: updatedConfig }).questionId, 131);
-  assert.equal(selector.selectQuestionRotation({ date: "2026-12-22", rotationConfig: updatedConfig }).questionId, 63);
-  assert.equal(selector.selectQuestionRotation({ date: "2027-01-01", rotationConfig: updatedConfig }).questionId, rotationConfig.slots[11]);
+  assert.equal(updated.valid, true);
+  const updatedConfig = updated.rotationConfig;
+  assert.equal(before("2027-04-29"), 125);
+  assert.equal(before("2027-04-30"), 63);
+  assert.equal(before("2027-05-01"), 7);
+  assert.equal(before("2027-05-02"), 93);
+  assert.equal(before("2027-05-03"), 34);
+
+  for (const [date, priorQuestionId] of datesAlreadyShown) {
+    assert.equal(selector.selectQuestionRotation({ date, rotationConfig: updatedConfig }).questionId, priorQuestionId, `${date} must remain unchanged`);
+    assert.equal(updatedConfig.history[date], priorQuestionId, `${date} must be archived`);
+  }
+  assert.equal(selector.selectQuestionRotation({ date: "2027-05-01", rotationConfig: updatedConfig }).questionId, 7);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-05-02", rotationConfig: updatedConfig }).questionId, 131);
+  assert.equal(selector.selectQuestionRotation({ date: new Date("2027-05-02T03:59:59.000Z"), rotationConfig: updatedConfig }).questionId, 7);
+  assert.equal(selector.selectQuestionRotation({ date: new Date("2027-05-02T04:00:00.000Z"), rotationConfig: updatedConfig }).questionId, 131);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-05-03", rotationConfig: updatedConfig }).questionId, 93);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-05-04", rotationConfig: updatedConfig }).questionId, 34);
+
+  assert.equal(updatedConfig.slots.length, 131);
+  assert.equal(new Set(updatedConfig.slots).size, 131);
+  assert.deepEqual([...updatedConfig.slots].sort((a, b) => a - b), Array.from({ length: 131 }, (_, i) => i + 1));
+  const lastDay = selector.addDaysToDateKey("2027-05-02", 130);
+  assert.equal(lastDay, "2027-09-09");
+  assert.equal(selector.selectQuestionRotation({ date: lastDay, rotationConfig: updatedConfig }).questionId, updatedConfig.slots.at(-1));
+  assert.equal(selector.selectQuestionRotation({ date: "2027-09-10", rotationConfig: updatedConfig }).questionId, 131);
 });
 
 test("all scheduled questions have Russian and English records", () => {
@@ -113,4 +140,5 @@ test("invalid duplicate IDs and malformed history are rejected", () => {
   assert.equal(selector.validateQuestionRotationConfig(duplicateConfig).valid, false);
   assert.equal(selector.validateQuestionRotationConfig(malformedHistory).valid, false);
   assert.equal(selector.selectQuestionRotation({ date: "2026-12-20", rotationConfig: duplicateConfig }).skipReason, "rotation-config-invalid");
+  assert.equal(selector.addQuestionToRotation({ questionId: 125, effectiveDate: "2027-05-02", rotationConfig }).valid, false);
 });
