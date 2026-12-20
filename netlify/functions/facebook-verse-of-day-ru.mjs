@@ -1,5 +1,5 @@
 import notificationCore from "./_daily-verse-notification-core.js";
-import { buildDailyVerseJson } from "./daily-verse-json.mjs";
+import { buildDailyVerseJson, buildFacebookVerseIntro } from "./daily-verse-json.mjs";
 import { getStore } from "@netlify/blobs";
 
 const GRAPH_API_BASE = "https://graph.facebook.com/v27.0";
@@ -11,7 +11,7 @@ const PRODUCTION_SITE_URL = "https://bibleforall.ca";
 const TORONTO_TIME_ZONE = "America/Toronto";
 const REQUEST_TIMEOUT_MS = 10000;
 const START_MINUTE_GRACE = 10;
-const MAX_FACEBOOK_REFLECTION_LENGTH = 140;
+const MAX_FACEBOOK_REFLECTION_LENGTH = 90;
 const inFlightTorontoDates = new Set();
 
 export const config = {
@@ -147,9 +147,11 @@ function buildRussianFacebookPostText(verse, reflectionValue = "") {
   if (!verse?.text?.trim() || !verse?.reference?.trim() || !verse?.verseUrl?.startsWith(`${PRODUCTION_SITE_URL}/ru/?day=`)) {
     return "";
   }
+  const text = verse.text.trim();
+  const reference = verse.reference.trim();
   const reflectionText = typeof reflectionValue === "string" ? reflectionValue.trim() : "";
   const reflection = reflectionText.length <= MAX_FACEBOOK_REFLECTION_LENGTH ? reflectionText : "";
-  return ["📖 Стих дня", verse.text.trim(), verse.reference.trim(), reflection, verse.verseUrl]
+  return [`${buildFacebookVerseIntro(text, reference)}\n${verse.verseUrl}`, text, reflection]
     .filter(Boolean)
     .join("\n\n");
 }
