@@ -143,6 +143,7 @@ test("daily rotation uses ordinary verse IDs and has no reserved slots", () => {
   assert.equal(Object.hasOwn(rotationConfig, "dateOverrides"), false);
   assert.equal(rotationConfig.insertions["2026-12-20"], 174);
   assert.equal(rotationConfig.insertions["2026-12-21"], 173);
+  assert.equal(rotationConfig.insertions["2026-12-22"], 175);
   assert.equal(duplicateIds.length > 0, true);
   assert.equal(verseIds.includes(55), true);
   assert.equal(verseIds.includes(88), true);
@@ -156,7 +157,7 @@ test("daily rotation uses ordinary verse IDs and has no reserved slots", () => {
     ...Object.values(rotationConfig.insertions),
     ...Array.from({ length: 50 }, (_, index) => rotationConfig.easterVerseId + index)
   ]);
-  for (let verseId = 1; verseId <= 174; verseId += 1) {
+  for (let verseId = 1; verseId <= 175; verseId += 1) {
     assert.equal(scheduledIds.has(verseId), true, `DV${verseId} should remain scheduled`);
   }
 });
@@ -167,19 +168,21 @@ test("December insertions keep their dates and shift ordinary verses without los
   const dec22 = selector.selectDailyVerse({ date: "2026-12-22", rotationConfig });
   const dec23 = selector.selectDailyVerse({ date: "2026-12-23", rotationConfig });
   const dec24 = selector.selectDailyVerse({ date: "2026-12-24", rotationConfig });
-  const future174 = selector.selectDailyVerse({ date: "2027-05-29", rotationConfig });
-  const future173 = selector.selectDailyVerse({ date: "2027-05-30", rotationConfig });
+  const future174 = selector.selectDailyVerse({ date: "2027-05-30", rotationConfig });
+  const future173 = selector.selectDailyVerse({ date: "2027-05-31", rotationConfig });
 
   assert.equal(dec20.verseId, 174);
   assert.equal(dec21.verseId, 173);
+  assert.equal(selector.selectDailyVerse({ date: "2026-12-22", rotationConfig }).verseId, 175);
+  assert.equal(selector.selectDailyVerse({ date: "2026-12-23", rotationConfig }).verseId, 162);
   assert.equal(dec20.source, "insertion");
   assert.equal(dec21.source, "insertion");
   assert.equal(dec20.rotationSlotIndex, 105);
   assert.equal(dec21.rotationSlotIndex, 105);
-  assert.equal(dec22.verseId, 162);
+  assert.equal(dec22.verseId, 175);
   assert.equal(dec22.source, "insertion");
-  assert.equal(dec23.verseId, 112);
-  assert.equal(dec24.verseId, 96);
+  assert.equal(dec23.verseId, 162);
+  assert.equal(dec24.verseId, 112);
   assert.equal(new Set([25, dec20.verseId, dec21.verseId, dec22.verseId, dec23.verseId, dec24.verseId]).size, 6);
 
   for (const [date, verseId] of [
@@ -197,7 +200,9 @@ test("December insertions keep their dates and shift ordinary verses without los
   }
 
   assert.equal(future174.verseId, 174);
+  assert.equal(future174.dateKey, "2027-05-30");
   assert.equal(future173.verseId, 173);
+  assert.equal(future173.dateKey, "2027-05-31");
 });
 
 test("all selections before Dec 20 retain their previous date and verse", () => {
@@ -263,13 +268,13 @@ test("Easter DV1–DV50 use the full 50-day window and pause ordinary slots", ()
   const pentecost = selector.selectDailyVerse({ date: "2027-05-16", rotationConfig });
   const afterEaster = selector.selectDailyVerse({ date: "2027-05-17", rotationConfig });
 
-  assert.equal(beforeEaster.verseId, 103);
+  assert.equal(beforeEaster.verseId, 58);
   assert.equal(easterSunday.verseId, 1);
   assert.equal(easterSunday.source, "easter");
   assert.equal(easterMonday.verseId, 2);
   assert.equal(pentecost.verseId, 50);
   assert.equal(pentecost.source, "easter");
-  assert.equal(afterEaster.verseId, 132);
+  assert.equal(afterEaster.verseId, 103);
   assert.equal(afterEaster.rotationSlotIndex, beforeEaster.rotationSlotIndex + 1);
 
   const easterIds = [];

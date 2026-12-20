@@ -1064,6 +1064,60 @@
               }
             }
           ]
-        }    
+        },
+        {
+          "id": "daily-2026-09-26",
+          "day": 175,
+          "topic": {
+            "ru": "Не осуждай других",
+            "en": "Do Not Judge Others"
+          },
+          "reference_ru": "Матфея 7:1-2",
+          "reference_en": "Matthew 7:1-2",
+          "text_ru": "Не судите, да не судимы будете, ибо каким судом судите, таким будете судимы; и какою мерою мерите, такою и вам будут мерить.",
+          "text_en": "Don’t judge, so that you won’t be judged. For with whatever judgment you judge, you will be judged; and with whatever measure you measure, it will be measured to you.",
+          "verse_ref": {
+            "book": "matthew",
+            "chapter": 7,
+            "verse": "1-2"
+          },
+          "interpretation_ru": "Мы не вправе осуждать других, ведь единственный Судья — Господь Бог.",
+          "interpretation_en": "We have no right to judge others, for the Lord God is the only Judge.",
+          "related": [
+            {
+              "reference_ru": "Матфея 7:3-5",
+              "reference_en": "Matthew 7:3-5",
+              "text_ru": "И что ты смотришь на сучок в глазе брата твоего, а бревна в твоем глазе не чувствуешь? Или, как скажешь брату твоему: «дай, я выну сучок из глаза твоего», а вот, в твоем глазе бревно? Лицемер! вынь прежде бревно из твоего глаза, и тогда увидишь, как вынуть сучок из глаза брата твоего.",
+              "text_en": "Why do you see the speck that is in your brother’s eye, but don’t consider the beam that is in your own eye? Or how will you tell your brother, ‘Let me remove the speck from your eye,’ and behold, the beam is in your own eye? You hypocrite! First remove the beam out of your own eye, and then you can see clearly to remove the speck out of your brother’s eye.",
+              "verse_ref": {
+                "book": "matthew",
+                "chapter": 7,
+                "verse": "3-5"
+              }
+            },
+            {
+              "reference_ru": "Римлянам 14:4",
+              "reference_en": "Romans 14:4",
+              "text_ru": "Кто ты, осуждающий чужого раба? Перед своим Господом стоит он, или падает. И будет восставлен, ибо силен Бог восставить его.",
+              "text_en": "Who are you who judge another’s servant? To his own lord he stands or falls. Yes, he will be made to stand, for God has power to make him stand.",
+              "verse_ref": {
+                "book": "romans",
+                "chapter": 14,
+                "verse": "4"
+              }
+            },
+            {
+              "reference_ru": "Иакова 4:11-12",
+              "reference_en": "James 4:11-12",
+              "text_ru": "Не злословьте друг друга, братия: кто злословит брата или судит брата своего, тот злословит закон и судит закон; а если ты судишь закон, то ты не исполнитель закона, но судья. Един Законодатель и Судия, могущий спасти и погубить; а ты кто, который судишь другого?",
+              "text_en": "Don’t speak against one another, brothers. He who speaks against a brother and judges his brother speaks against the law and judges the law. But if you judge the law, you are not a doer of the law, but a judge. Only one is the lawgiver, who is able to save and to destroy. But who are you to judge another?",
+              "verse_ref": {
+                "book": "james",
+                "chapter": 4,
+                "verse": "11-12"
+              }
+            }
+          ]
+        }
     ]
   }

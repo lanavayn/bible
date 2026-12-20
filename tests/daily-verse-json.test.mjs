@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import handler, { buildDailyVerseJson, normalizeLanguage } from "../netlify/functions/daily-verse-json.mjs";
 import core from "../netlify/functions/_daily-verse-notification-core.js";
+
+const dailyData = JSON.parse(readFileSync(new URL("../data/daily/daily-151-180.json", import.meta.url), "utf8"));
 
 function expectedFacebookPostText({ body, reference, reflection, verseUrl, reflectionLimit = 90 }) {
   const trimmedReflection = typeof reflection === "string" ? reflection.trim() : "";
@@ -60,10 +63,12 @@ test("JSON endpoint returns Russian verse fields and a Russian direct URL", asyn
   assert.equal(body.facebookPostText.split("\n")[1], body.verseUrl);
 });
 
-test("daily endpoint selects DV174 on Dec 20 and DV173 on Dec 21 in both languages", async () => {
+test("daily endpoint selects DV174, DV173, DV175, and the resumed queue on Dec 20-23 in both languages", async () => {
   const scenarios = [
     { date: "2026-12-20T17:00:00.000Z", expectedDay: 174 },
-    { date: "2026-12-21T17:00:00.000Z", expectedDay: 173 }
+    { date: "2026-12-21T17:00:00.000Z", expectedDay: 173 },
+    { date: "2026-12-22T17:00:00.000Z", expectedDay: 175 },
+    { date: "2026-12-23T17:00:00.000Z", expectedDay: 162 }
   ];
 
   for (const { date, expectedDay } of scenarios) {
@@ -105,6 +110,22 @@ test("daily endpoint selects DV174 on Dec 20 and DV173 on Dec 21 in both languag
       }
     }
   }
+});
+
+test("DV175 keeps the agreed Russian and English fields and exactly three related passages", () => {
+  const matches = dailyData.verses.filter(verse => verse.day === 175);
+  assert.equal(matches.length, 1);
+  const verse = matches[0];
+  assert.equal(verse.topic.ru, "Не осуждай других");
+  assert.equal(verse.topic.en, "Do Not Judge Others");
+  assert.equal(verse.reference_ru, "Матфея 7:1-2");
+  assert.equal(verse.reference_en, "Matthew 7:1-2");
+  assert.equal(verse.text_ru, "Не судите, да не судимы будете, ибо каким судом судите, таким будете судимы; и какою мерою мерите, такою и вам будут мерить.");
+  assert.equal(verse.text_en, "Don’t judge, so that you won’t be judged. For with whatever judgment you judge, you will be judged; and with whatever measure you measure, it will be measured to you.");
+  assert.equal(verse.interpretation_ru, "Мы не вправе осуждать других, ведь единственный Судья — Господь Бог.");
+  assert.equal(verse.interpretation_en, "We have no right to judge others, for the Lord God is the only Judge.");
+  assert.equal(verse.related.length, 3);
+  assert.equal(new Set(dailyData.verses.map(item => item.day)).size, dailyData.verses.length);
 });
 
 test("Russian post text preserves the existing reflection up to 140 characters without changing English limit", () => {
