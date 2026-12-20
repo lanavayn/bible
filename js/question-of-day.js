@@ -15,6 +15,16 @@ function getLegacyQuestionId(dateKey) {
 }
 
 function getQuestionSelection(dateKey, rotationConfig) {
+  const historicalQuestionId = rotationConfig.history?.[dateKey];
+  if (Number.isInteger(historicalQuestionId)) {
+    return {
+      dateKey,
+      questionId: historicalQuestionId,
+      source: "history",
+      skipReason: null
+    };
+  }
+
   if (dateKey < rotationConfig.rotationStartDate) {
     return {
       dateKey,
@@ -89,8 +99,7 @@ window.renderQuestionOfDay = async function renderQuestionOfDay(rootId = "questi
             .filter(question => Number(question.day) <= Number(todaySelection.questionId))
             .map(question => Number(question.day))
         : [
-            ...rotationConfig.slots.filter(Number.isInteger),
-            ...Object.values(rotationConfig.insertions || {}).filter(Number.isInteger)
+            ...rotationConfig.slots.filter(Number.isInteger)
           ]
     );
 

@@ -9,7 +9,6 @@ const selector = require("../js/daily-verse-selector.js");
 const rotationConfig = JSON.parse(
   readFileSync(new URL("../data/questions/question-rotation.json", import.meta.url), "utf8")
 );
-
 const questionFiles = [
   "question-1-30.json",
   "question-31-60.json",
@@ -22,136 +21,96 @@ const questions = questionFiles.flatMap(fileName => {
   return Array.isArray(data.questions) ? data.questions : [];
 });
 
-test("Question rotation uses numeric slots and dated insertions without reserved markers", () => {
-  const validation = selector.validateQuestionInsertionConfig(rotationConfig);
-  const duplicateIds = [...new Set(rotationConfig.slots.filter((id, index, ids) => ids.indexOf(id) !== index))];
-  const scheduledIds = new Set([...rotationConfig.slots, ...Object.values(rotationConfig.insertions)]);
-
+test("the active question queue contains each of the 130 questions exactly once", () => {
+  const validation = selector.validateQuestionRotationConfig(rotationConfig);
   assert.equal(validation.valid, true);
-  assert.equal(rotationConfig.slots.every(Number.isInteger), true);
+  assert.equal(rotationConfig.slots.length, 130);
+  assert.deepEqual([...rotationConfig.slots].sort((a, b) => a - b), Array.from({ length: 130 }, (_, i) => i + 1));
+  assert.equal(Object.hasOwn(rotationConfig, "insertions"), false);
   assert.equal(Object.hasOwn(rotationConfig, "reserved"), false);
-  assert.equal(duplicateIds.length > 0, true, "the existing ordinary sequence includes planned repeats");
-  for (let questionId = 1; questionId <= 130; questionId += 1) {
-    assert.equal(scheduledIds.has(questionId), true, `Question ${questionId} should remain scheduled`);
-  }
-  assert.deepEqual(rotationConfig.insertions, {
-    "2026-12-20": 125,
-    "2026-12-31": 126,
-    "2027-01-11": 129,
-    "2027-01-22": 130,
-    "2027-04-15": 127,
-    "2027-04-26": 118,
-    "2027-05-07": 128
-  });
+  assert.equal(rotationConfig.slots.some(slot => typeof slot !== "number"), false);
+  assert.equal(/RESERVED|reserved|insertions/.test(JSON.stringify(rotationConfig)), false);
 });
 
-test("legacy Question 118 is followed by the first approved rotation question", () => {
-  const legacyQuestionId = Math.floor(
-    (Date.parse("2026-09-04T00:00:00.000Z") - Date.parse("2026-05-10T00:00:00.000Z")) / 86400000
-  ) + 1;
-  const rotation = selector.selectQuestionRotation({ date: "2026-09-05", rotationConfig });
-  const nextRotation = selector.selectQuestionRotation({ date: "2026-09-06", rotationConfig });
+test("historical Question of the Day selections and dates remain unchanged", () => {
+  const selections = Object.entries(rotationConfig.history)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, questionId]) => [date, selector.selectQuestionRotation({ date, rotationConfig }).questionId, "rotation"]);
 
-  assert.equal(legacyQuestionId, 118);
-  assert.equal(rotation.questionId, 8);
-  assert.equal(rotation.source, "rotation");
-  assert.equal(nextRotation.questionId, 75);
-});
-
-test("past question selections through Dec 19 remain unchanged", () => {
-  const selections = [];
-  for (let date = rotationConfig.rotationStartDate; date <= "2026-12-19"; date = selector.addDaysToDateKey(date, 1)) {
-    const selection = selector.selectQuestionRotation({ date, rotationConfig });
-    selections.push([date, selection.questionId, selection.source]);
-  }
-
-  const fingerprint = crypto.createHash("sha256").update(JSON.stringify(selections)).digest("hex");
   assert.equal(selections.length, 106);
+  const fingerprint = crypto.createHash("sha256").update(JSON.stringify(selections)).digest("hex");
   assert.equal(fingerprint, "80256568608554815b9c0cb199580381f8ee4e52931cb968352efcb34e5ab2bd");
+  assert.equal(selector.selectQuestionRotation({ date: "2026-09-05", rotationConfig }).questionId, 8);
+  assert.equal(selector.selectQuestionRotation({ date: "2026-12-19", rotationConfig }).questionId, 86);
 });
 
-test("dated questions pause the ordinary queue and keep their assigned dates", () => {
-  const dec19 = selector.selectQuestionRotation({ date: "2026-12-19", rotationConfig });
-  const dec20 = selector.selectQuestionRotation({ date: "2026-12-20", rotationConfig });
-  const dec21 = selector.selectQuestionRotation({ date: "2026-12-21", rotationConfig });
-  const dec22 = selector.selectQuestionRotation({ date: "2026-12-22", rotationConfig });
-  const dec31 = selector.selectQuestionRotation({ date: "2026-12-31", rotationConfig });
-  const jan1 = selector.selectQuestionRotation({ date: "2027-01-01", rotationConfig });
+test("the clean cycle starts Dec 20, wraps after 130 unique daily selections", () => {
+  const first = selector.selectQuestionRotation({ date: "2026-12-20", rotationConfig });
+  const second = selector.selectQuestionRotation({ date: "2026-12-21", rotationConfig });
+  const last = selector.selectQuestionRotation({ date: "2027-04-28", rotationConfig });
+  const nextCycle = selector.selectQuestionRotation({ date: "2027-04-29", rotationConfig });
 
-  assert.equal(dec19.questionId, 86);
-  assert.equal(dec20.questionId, 125);
-  assert.equal(dec20.source, "insertion");
-  assert.equal(dec21.questionId, 63);
-  assert.equal(dec22.questionId, 7);
-  assert.equal(dec20.rotationSlotIndex, dec21.rotationSlotIndex);
-  assert.equal(dec22.rotationSlotIndex, dec21.rotationSlotIndex + 1);
-  assert.equal(dec31.questionId, 126);
-  assert.equal(dec31.source, "insertion");
-  assert.equal(jan1.questionId, 100);
-
-  for (const [date, questionId] of [
-    ["2027-01-11", 129],
-    ["2027-01-22", 130],
-    ["2027-04-15", 127],
-    ["2027-04-26", 118],
-    ["2027-05-07", 128]
-  ]) {
-    const inserted = selector.selectQuestionRotation({ date, rotationConfig });
-    assert.equal(inserted.questionId, questionId, `${date} should select Question ${questionId}`);
-    assert.equal(inserted.source, "insertion");
-  }
-
-  const nearInsertions = [dec19.questionId, dec20.questionId, dec21.questionId, dec22.questionId];
-  assert.equal(new Set(nearInsertions).size, nearInsertions.length);
+  assert.equal(first.questionId, 125);
+  assert.equal(second.questionId, 63);
+  assert.equal(last.questionId, rotationConfig.slots.at(-1));
+  assert.equal(nextCycle.questionId, first.questionId);
+  assert.equal(first.rotationSlotIndex, 0);
+  assert.equal(last.rotationSlotIndex, 129);
+  assert.equal(nextCycle.rotationSlotIndex, 0);
 });
 
-test("question insertions follow the America/Toronto calendar date", () => {
-  const beforeTorontoMidnight = selector.selectQuestionRotation({
-    date: new Date("2026-12-20T04:59:59.000Z"),
-    rotationConfig
-  });
-  const atTorontoMidnight = selector.selectQuestionRotation({
-    date: new Date("2026-12-20T05:00:00.000Z"),
-    rotationConfig
-  });
+test("Toronto local date selects the question at midnight across standard and daylight time", () => {
+  const beforeWinterMidnight = selector.selectQuestionRotation({ date: new Date("2026-12-20T04:59:59.000Z"), rotationConfig });
+  const atWinterMidnight = selector.selectQuestionRotation({ date: new Date("2026-12-20T05:00:00.000Z"), rotationConfig });
+  const beforeSummerMidnight = selector.selectQuestionRotation({ date: new Date("2027-06-01T03:59:59.000Z"), rotationConfig });
+  const atSummerMidnight = selector.selectQuestionRotation({ date: new Date("2027-06-01T04:00:00.000Z"), rotationConfig });
 
-  assert.equal(beforeTorontoMidnight.dateKey, "2026-12-19");
-  assert.equal(beforeTorontoMidnight.questionId, 86);
-  assert.equal(atTorontoMidnight.dateKey, "2026-12-20");
-  assert.equal(atTorontoMidnight.questionId, 125);
-  assert.equal(atTorontoMidnight.source, "insertion");
+  assert.equal(beforeWinterMidnight.dateKey, "2026-12-19");
+  assert.equal(beforeWinterMidnight.questionId, 86);
+  assert.equal(atWinterMidnight.dateKey, "2026-12-20");
+  assert.equal(atWinterMidnight.questionId, 125);
+  assert.equal(beforeSummerMidnight.dateKey, "2027-05-31");
+  assert.equal(atSummerMidnight.dateKey, "2027-06-01");
+  assert.equal(atSummerMidnight.rotationSlotIndex, 33);
 });
 
-test("inserted question records contain Russian and English content", () => {
-  const insertedIds = new Set(Object.values(rotationConfig.insertions));
-  for (const questionId of insertedIds) {
+test("adding a question at tomorrow's queue position shows it tomorrow and shifts the rest", () => {
+  const nextDate = "2026-12-21";
+  const updatedConfig = structuredClone(rotationConfig);
+  const nextIndex = Math.floor((Date.parse(`${nextDate}T00:00:00Z`) - Date.parse(`${updatedConfig.rotationStartDate}T00:00:00Z`)) / 86400000)
+    % updatedConfig.slots.length;
+  updatedConfig.slots.splice(nextIndex, 0, 131);
+
+  assert.equal(selector.selectQuestionRotation({ date: "2026-12-20", rotationConfig: updatedConfig }).questionId, 125);
+  assert.equal(selector.selectQuestionRotation({ date: nextDate, rotationConfig: updatedConfig }).questionId, 131);
+  assert.equal(selector.selectQuestionRotation({ date: "2026-12-22", rotationConfig: updatedConfig }).questionId, 63);
+  assert.equal(selector.selectQuestionRotation({ date: "2027-01-01", rotationConfig: updatedConfig }).questionId, rotationConfig.slots[11]);
+});
+
+test("all scheduled questions have Russian and English records", () => {
+  for (const questionId of rotationConfig.slots) {
     const question = questions.find(record => Number(record.day) === questionId);
     assert.ok(question, `Question ${questionId} should have a data record`);
-    for (const field of ["topic_ru", "topic_en", "question_ru", "question_en", "text_ru", "text_en"]) {
+    for (const field of ["question_ru", "question_en", "text_ru", "text_en"]) {
       assert.equal(typeof question[field], "string", `Question ${questionId} should include ${field}`);
       assert.notEqual(question[field].trim(), "", `Question ${questionId} should include ${field}`);
     }
+    assert.equal(typeof (question.topic?.ru || question.topic_ru), "string", `Question ${questionId} should include Russian topic`);
+    assert.equal(typeof (question.topic?.en || question.topic_en), "string", `Question ${questionId} should include English topic`);
   }
 });
 
-test("inserted questions remain available in the Question of the Day search", () => {
+test("Question of the Day search uses the unique queue without insertion data", () => {
   const source = readFileSync(new URL("../js/question-of-day.js", import.meta.url), "utf8");
-  assert.match(source, /Object\.values\(rotationConfig\.insertions\s*\|\|\s*\{\}\)/);
+  assert.match(source, /rotationConfig\.slots\.filter\(Number\.isInteger\)/);
+  assert.doesNotMatch(source, /rotationConfig\.insertions|RESERVED/);
 });
 
-test("invalid insertion configurations are rejected", () => {
-  const invalidConfig = structuredClone(rotationConfig);
-  invalidConfig.insertions["2026-12-20"] = 0;
+test("invalid duplicate IDs and malformed history are rejected", () => {
+  const duplicateConfig = { ...rotationConfig, slots: [...rotationConfig.slots, rotationConfig.slots[0]] };
+  const malformedHistory = { ...rotationConfig, history: { "not-a-date": 1 } };
 
-  assert.equal(selector.validateQuestionInsertionConfig(invalidConfig).valid, false);
-  assert.equal(selector.validateQuestionInsertionConfig(invalidConfig).invalidInsertions.length, 1);
-  assert.equal(selector.selectQuestionRotation({ date: "2026-12-20", rotationConfig: invalidConfig }).skipReason, "rotation-config-invalid");
-});
-
-test("empty question sequences and string placeholders are rejected", () => {
-  const base = { rotationStartDate: "2027-01-01", insertions: {}, slots: [1] };
-
-  assert.equal(selector.validateQuestionInsertionConfig({ ...base, rotationStartDate: "" }).valid, false);
-  assert.equal(selector.validateQuestionInsertionConfig({ ...base, slots: [] }).valid, false);
-  assert.equal(selector.validateQuestionInsertionConfig({ ...base, slots: ["RESERVED_99"] }).valid, false);
+  assert.equal(selector.validateQuestionRotationConfig(duplicateConfig).valid, false);
+  assert.equal(selector.validateQuestionRotationConfig(malformedHistory).valid, false);
+  assert.equal(selector.selectQuestionRotation({ date: "2026-12-20", rotationConfig: duplicateConfig }).skipReason, "rotation-config-invalid");
 });
