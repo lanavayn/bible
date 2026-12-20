@@ -1,7 +1,7 @@
 import notificationCore from "./_daily-verse-notification-core.js";
 
 const { getCurrentDailyVerse } = notificationCore;
-const MAX_FACEBOOK_REFLECTION_LENGTH = 90;
+const MAX_FACEBOOK_REFLECTION_LENGTH = Object.freeze({ en: 90, ru: 140 });
 const MAX_FACEBOOK_INTRO_WORDS = 5;
 
 function normalizeLanguage(value) {
@@ -26,7 +26,7 @@ function buildDailyVerseJson(selection, language, origin) {
   const reference = language === "ru" ? verse.reference_ru : verse.reference_en;
   const reflectionValue = language === "ru" ? verse.interpretation_ru : verse.interpretation_en;
   const reflection = typeof reflectionValue === "string" ? reflectionValue.trim() : "";
-  const shortReflection = reflection.length <= MAX_FACEBOOK_REFLECTION_LENGTH ? reflection : "";
+  const shortReflection = reflection.length <= MAX_FACEBOOK_REFLECTION_LENGTH[language] ? reflection : "";
   if (!String(text || "").trim() || !String(reference || "").trim()) return null;
 
   const languagePath = language === "ru" ? "/ru/" : "/";

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import handler, { buildDailyVerseJson, normalizeLanguage } from "../netlify/functions/daily-verse-json.mjs";
 import core from "../netlify/functions/_daily-verse-notification-core.js";
 
-function expectedFacebookPostText({ body, reference, reflection, verseUrl }) {
+function expectedFacebookPostText({ body, reference, reflection, verseUrl, reflectionLimit = 90 }) {
   const trimmedReflection = typeof reflection === "string" ? reflection.trim() : "";
   const words = body.trim().replace(/\s+/g, " ").match(/\S+/gu) || [];
   const excerpt = words.length > 5
@@ -12,7 +12,7 @@ function expectedFacebookPostText({ body, reference, reflection, verseUrl }) {
   return [
     `${reference} — ${excerpt}\n${verseUrl}`,
     body,
-    trimmedReflection.length <= 90 ? trimmedReflection : ""
+    trimmedReflection.length <= reflectionLimit ? trimmedReflection : ""
   ].filter(Boolean).join("\n\n");
 }
 
@@ -54,7 +54,7 @@ test("JSON endpoint returns Russian verse fields and a Russian direct URL", asyn
   assert.equal(body.imageUrl, "https://deploy-preview-42--bibleforall.netlify.app/og-image.png");
   assert.equal(body.facebookPostText, expectedFacebookPostText({
     body: body.text, reference: body.reference,
-    reflection: selected.verse.interpretation_ru, verseUrl: body.verseUrl
+    reflection: selected.verse.interpretation_ru, verseUrl: body.verseUrl, reflectionLimit: 140
   }));
   assert.equal(body.facebookPostText.split("\n")[1], body.verseUrl);
 });
@@ -104,6 +104,34 @@ test("daily endpoint selects DV174 on Dec 20 and DV173 on Dec 21 in both languag
       }
     }
   }
+});
+
+test("Russian post text preserves the existing reflection up to 140 characters without changing English limit", () => {
+  const selection = {
+    expectedDateKey: "2026-12-20",
+    day: 174,
+    verse: {
+      id: "reflection-limit",
+      text_ru: "Русский стих из проекта.",
+      reference_ru: "1 Петра 5:6",
+      interpretation_ru: "Смиряйтесь пред Господом и доверяйте Ему, даже когда обстоятельства складываются не так, как мы хотим. Господь заботится о нас."
+    }
+  };
+  const russian = buildDailyVerseJson(selection, "ru", "https://bible-uat.netlify.app");
+  assert.match(russian.facebookPostText, /1 Петра 5:6 — Русский стих из проекта\./);
+  assert.ok(russian.facebookPostText.endsWith(selection.verse.interpretation_ru));
+
+  const tooLongRussian = buildDailyVerseJson({
+    ...selection,
+    verse: { ...selection.verse, interpretation_ru: "А".repeat(141) }
+  }, "ru", "https://bible-uat.netlify.app");
+  assert.equal(tooLongRussian.facebookPostText.endsWith("А".repeat(141)), false);
+
+  const english = buildDailyVerseJson({
+    ...selection,
+    verse: { id: "english-limit", text_en: "English verse.", reference_en: "1 Peter 5:6", interpretation_en: "A".repeat(91) }
+  }, "en", "https://bible-uat.netlify.app");
+  assert.equal(english.facebookPostText.includes("A".repeat(91)), false);
 });
 
 test("JSON URL uses the incoming Production origin and invalid language defaults to English", async () => {
