@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="Предпросмотр русской публикации Verse of the Day для Facebook в UAT. Публикация не выполняется.">
-  <title>Предпросмотр Facebook — Стих дня | Bible for All UAT</title>
+  <meta name="description" content="Предпросмотр русской публикации стиха дня для Facebook в Production. Публикация не выполняется.">
+  <title>Предпросмотр Facebook — Стих дня | Bible for All</title>
   <style>
     :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; background: #f0f2f5; color: #1c1e21; }
     * { box-sizing: border-box; }
@@ -34,13 +34,13 @@
 </head>
 <body>
   <main class="preview-shell">
-    <p class="preview-notice"><strong>Предпросмотр UAT · пост не опубликован.</strong> Макет загружает текущий русский стих из UAT и не обращается к Facebook API.</p>
+    <p class="preview-notice"><strong>Предпросмотр Production · пост не опубликован.</strong> Макет загружает текущий русский стих сайта и не обращается к Facebook API.</p>
     <article class="post-card" aria-label="Предпросмотр публикации Facebook">
       <header class="post-header">
         <div class="page-avatar" aria-hidden="true">БФВ</div>
         <div>
           <div class="page-name">Библия для всех - Bible for All.ca</div>
-          <div class="post-status">Предпросмотр публикации UAT</div>
+          <div class="post-status">Предпросмотр публикации Production</div>
         </div>
       </header>
       <section id="post-content" hidden>
@@ -56,12 +56,12 @@
         <img id="banner" class="post-image" width="1200" height="240" alt="Русский баннер «Стих дня» с открытой Библией">
         <div class="post-actions" aria-hidden="true"><span>Нравится</span><span>Комментировать</span><span>Поделиться</span></div>
       </section>
-      <p id="loading" class="post-copy" role="status">Загружается текущий стих UAT…</p>
-      <p id="load-error" class="load-error" role="alert" hidden>Не удалось загрузить текущий стих UAT. Попробуйте позже.</p>
+      <p id="loading" class="post-copy" role="status">Загружается текущий стих Production…</p>
+      <p id="load-error" class="load-error" role="alert" hidden>Не удалось загрузить текущий стих Production. Попробуйте позже.</p>
     </article>
   </main>
   <script>
-    const UAT_ORIGIN = "https://bible-uat.netlify.app";
+    const PRODUCTION_ORIGIN = "https://bibleforall.ca";
     const BANNER_PATH = "/images/facebook/daily-verse-banner-ru-1200x240.jpg";
     const loading = document.getElementById("loading");
     const postContent = document.getElementById("post-content");
@@ -76,17 +76,17 @@
       moreButton.textContent = expanded ? "Свернуть" : "Ещё";
     });
 
-    async function loadRussianUatPostPreview() {
+    async function loadRussianProductionPostPreview() {
       try {
-        const response = await fetch(`${UAT_ORIGIN}/.netlify/functions/daily-verse-json?lang=ru`, { cache: "no-store" });
-        if (!response.ok) throw new Error("UAT verse request failed");
+        const response = await fetch(`${PRODUCTION_ORIGIN}/.netlify/functions/daily-verse-json?lang=ru`, { cache: "no-store" });
+        if (!response.ok) throw new Error("Production verse request failed");
         const verse = await response.json();
         const blocks = String(verse.facebookPostText || "").split("\n\n");
         const introAndLink = (blocks[0] || "").split("\n");
         const intro = introAndLink[0] || "";
         const verseUrl = introAndLink[1] || "";
-        if (!intro.startsWith(`${verse.reference} — `) || !verseUrl.startsWith(`${UAT_ORIGIN}/ru/?day=`) || !verse.text || !verse.reference || blocks[1] !== verse.text) {
-          throw new Error("UAT Russian verse payload was incomplete");
+        if (!intro.startsWith(`${verse.reference} — `) || !verseUrl.startsWith(`${PRODUCTION_ORIGIN}/ru/?day=`) || !verse.text || !verse.reference || blocks[1] !== verse.text) {
+          throw new Error("Production Russian verse payload was incomplete");
         }
 
         document.getElementById("post-intro").textContent = intro;
@@ -102,7 +102,7 @@
         } else {
           document.getElementById("reflection").remove();
         }
-        document.getElementById("banner").src = `${UAT_ORIGIN}${BANNER_PATH}`;
+        document.getElementById("banner").src = `${PRODUCTION_ORIGIN}${BANNER_PATH}`;
         loading.hidden = true;
         postContent.hidden = false;
       } catch {
@@ -111,7 +111,7 @@
       }
     }
 
-    loadRussianUatPostPreview();
+    loadRussianProductionPostPreview();
   </script>
 </body>
 </html>
