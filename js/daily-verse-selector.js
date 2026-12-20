@@ -256,15 +256,16 @@
     };
   }
 
-  function validateQuestionInsertionConfig(rotationConfig) {
+  function validateQuestionRotationConfig(rotationConfig) {
     const slots = Array.isArray(rotationConfig?.slots) ? rotationConfig.slots : [];
-    const insertions = rotationConfig?.insertions && typeof rotationConfig.insertions === "object"
-      ? rotationConfig.insertions
+    const history = rotationConfig?.history && typeof rotationConfig.history === "object"
+      ? rotationConfig.history
       : {};
     const invalidSlots = slots
       .map((questionId, index) => ({ questionId, index }))
       .filter(({ questionId }) => !Number.isInteger(questionId) || questionId <= 0);
-    const invalidInsertions = Object.entries(insertions)
+    const duplicateQuestionIds = slots.filter((questionId, index) => slots.indexOf(questionId) !== index);
+    const invalidHistory = Object.entries(history)
       .filter(([dateKey, questionId]) => !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)
         || !Number.isInteger(questionId)
         || questionId <= 0);
@@ -273,63 +274,12 @@
       valid: Boolean(rotationConfig?.rotationStartDate)
         && slots.length > 0
         && !invalidSlots.length
-        && !invalidInsertions.length,
+        && !duplicateQuestionIds.length
+        && !invalidHistory.length,
       positionCount: slots.length,
-      insertions,
       invalidSlots,
-      invalidInsertions
-    };
-  }
-
-  function getQuestionInsertionSelection(dateKey, rotationConfig) {
-    const validation = validateQuestionInsertionConfig(rotationConfig);
-    if (!validation.valid) {
-      return {
-        dateKey,
-        contentId: null,
-        source: "rotation",
-        skipReason: "rotation-config-invalid",
-        validation
-      };
-    }
-
-    const slots = rotationConfig.slots;
-    let ordinarySlotIndex = 0;
-    for (let cursorDateKey = rotationConfig.rotationStartDate; cursorDateKey <= dateKey; cursorDateKey = addDaysToDateKey(cursorDateKey, 1)) {
-      const insertedQuestionId = validation.insertions[cursorDateKey];
-      if (Number.isInteger(insertedQuestionId) && insertedQuestionId > 0) {
-        if (cursorDateKey === dateKey) {
-          return {
-            dateKey,
-            contentId: insertedQuestionId,
-            source: "insertion",
-            slotId: null,
-            rotationSlotIndex: ordinarySlotIndex,
-            skipReason: null
-          };
-        }
-        continue;
-      }
-
-      const contentId = slots[ordinarySlotIndex % slots.length];
-      if (cursorDateKey === dateKey) {
-        return {
-          dateKey,
-          contentId,
-          source: "rotation",
-          slotId: null,
-          rotationSlotIndex: ordinarySlotIndex % slots.length,
-          skipReason: null
-        };
-      }
-      ordinarySlotIndex += 1;
-    }
-
-    return {
-      dateKey,
-      contentId: null,
-      source: "rotation",
-      skipReason: "rotation-date-before-start"
+      duplicateQuestionIds: [...new Set(duplicateQuestionIds)],
+      invalidHistory
     };
   }
 
@@ -476,14 +426,23 @@
 
   function selectQuestionRotation({ date = new Date(), rotationConfig } = {}) {
     const dateKey = typeof date === "string" ? date : getTorontoDateKey(date);
-    const selection = Object.hasOwn(rotationConfig || {}, "insertions")
-      ? getQuestionInsertionSelection(dateKey, rotationConfig)
-      : getRotationSelection(dateKey, rotationConfig);
+    const validation = validateQuestionRotationConfig(rotationConfig);
+    if (!validation.valid) {
+      return { dateKey, contentId: null, questionId: null, source: "rotation", skipReason: "rotation-config-invalid", validation };
+    }
 
-    return {
-      ...selection,
-      questionId: selection.contentId
-    };
+    const historicalQuestionId = rotationConfig.history?.[dateKey];
+    if (Number.isInteger(historicalQuestionId)) {
+      return { dateKey, contentId: historicalQuestionId, questionId: historicalQuestionId, source: "history", rotationSlotIndex: null, skipReason: null };
+    }
+    if (dateKey < rotationConfig.rotationStartDate) {
+      return { dateKey, contentId: null, questionId: null, source: "rotation", skipReason: "rotation-date-before-start", validation };
+    }
+
+    const elapsedDays = Math.floor((dateKeyToUtc(dateKey) - dateKeyToUtc(rotationConfig.rotationStartDate)) / 86400000);
+    const rotationSlotIndex = elapsedDays % rotationConfig.slots.length;
+    const contentId = rotationConfig.slots[rotationSlotIndex];
+    return { dateKey, contentId, questionId: contentId, source: "rotation", slotId: null, rotationSlotIndex, skipReason: null };
   }
 
   const api = {
@@ -497,7 +456,7 @@
     selectDailyVerse,
     selectQuestionRotation,
     validateDailyRotationConfig,
-    validateQuestionInsertionConfig,
+    validateQuestionRotationConfig,
     validateRotationConfig
   };
 
