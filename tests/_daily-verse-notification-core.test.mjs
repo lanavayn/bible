@@ -168,6 +168,8 @@ test("December insertions keep their dates and shift ordinary verses without los
   const dec22 = selector.selectDailyVerse({ date: "2026-12-22", rotationConfig });
   const dec23 = selector.selectDailyVerse({ date: "2026-12-23", rotationConfig });
   const dec24 = selector.selectDailyVerse({ date: "2026-12-24", rotationConfig });
+  const dec25 = selector.selectDailyVerse({ date: "2026-12-25", rotationConfig });
+  const dec26 = selector.selectDailyVerse({ date: "2026-12-26", rotationConfig });
   const future174 = selector.selectDailyVerse({ date: "2027-05-30", rotationConfig });
   const future173 = selector.selectDailyVerse({ date: "2027-05-31", rotationConfig });
 
@@ -182,8 +184,12 @@ test("December insertions keep their dates and shift ordinary verses without los
   assert.equal(dec22.verseId, 175);
   assert.equal(dec22.source, "insertion");
   assert.equal(dec23.verseId, 162);
-  assert.equal(dec24.verseId, 112);
-  assert.equal(new Set([25, dec20.verseId, dec21.verseId, dec22.verseId, dec23.verseId, dec24.verseId]).size, 6);
+  assert.equal(dec24.verseId, 176);
+  assert.equal(dec24.source, "annual-insertion");
+  assert.equal(dec25.verseId, 177);
+  assert.equal(dec25.source, "annual-insertion");
+  assert.equal(dec26.verseId, 112);
+  assert.equal(new Set([25, dec20.verseId, dec21.verseId, dec22.verseId, dec23.verseId, dec24.verseId, dec25.verseId, dec26.verseId]).size, 8);
 
   for (const [date, verseId] of [
     ["2027-01-02", 163],
@@ -199,9 +205,9 @@ test("December insertions keep their dates and shift ordinary verses without los
     assert.equal(inserted.source, "insertion");
   }
 
-  assert.equal(future174.verseId, 174);
+  assert.equal(future174.verseId, 89);
   assert.equal(future174.dateKey, "2027-05-30");
-  assert.equal(future173.verseId, 173);
+  assert.equal(future173.verseId, 31);
   assert.equal(future173.dateKey, "2027-05-31");
 });
 
@@ -268,13 +274,13 @@ test("Easter DV1–DV50 use the full 50-day window and pause ordinary slots", ()
   const pentecost = selector.selectDailyVerse({ date: "2027-05-16", rotationConfig });
   const afterEaster = selector.selectDailyVerse({ date: "2027-05-17", rotationConfig });
 
-  assert.equal(beforeEaster.verseId, 58);
+  assert.equal(beforeEaster.verseId, 71);
   assert.equal(easterSunday.verseId, 1);
   assert.equal(easterSunday.source, "easter");
   assert.equal(easterMonday.verseId, 2);
   assert.equal(pentecost.verseId, 50);
   assert.equal(pentecost.source, "easter");
-  assert.equal(afterEaster.verseId, 103);
+  assert.equal(afterEaster.verseId, 107);
   assert.equal(afterEaster.rotationSlotIndex, beforeEaster.rotationSlotIndex + 1);
 
   const easterIds = [];

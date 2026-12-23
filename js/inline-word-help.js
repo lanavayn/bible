@@ -83,6 +83,39 @@ function isVerseReference(verseRef, book, chapter, verse) {
 }
 
 function getVerseSpecificDefinitions(lang, verseRef) {
+  if (isVerseReference(verseRef, "isaiah", 7, "14")) {
+    return lang === "ru"
+      ? [
+          {
+            label: "Подробнее об имени «Еммануил»",
+            closeLabel: "Закрыть",
+            text: "Еммануил — «с нами Бог». Это имя указывает на Иисуса Христа (Матфея 1:23).",
+            pattern: /(^|[^А-Яа-яЁё])(Еммануил)(?=$|[^А-Яа-яЁё])/i
+          }
+        ]
+      : [
+          {
+            label: "More about the name “Immanuel”",
+            closeLabel: "Close",
+            text: "Immanuel means “God with us.” This name points to Jesus Christ (Matthew 1:23).",
+            pattern: /\b(Immanuel)\b/i
+          }
+        ];
+  }
+
+  if (isVerseReference(verseRef, "isaiah", 9, "6")) {
+    return lang === "ru"
+      ? [
+          {
+            label: "Подробнее о выражении «владычество на раменах Его»",
+            closeLabel: "Закрыть",
+            text: "«Владычество на раменах Его» означает, что Христу принадлежит власть. «Рамена» — плечи.",
+            pattern: /(^|[^А-Яа-яЁё])(владычество\s+на\s+раменах\s+Его)(?=$|[^А-Яа-яЁё])/i
+          }
+        ]
+      : [];
+  }
+
   if (isVerseReference(verseRef, "Matthew", 11, "29")) {
     return lang === "ru"
       ? [
@@ -759,7 +792,9 @@ export function addInlineWordHelp(text, options = {}) {
     shownDefinitions = null
   } = options;
 
+  const isEnglishIsaiah714 = lang === "en" && isVerseReference(verseRef, "isaiah", 7, "14");
   const resolvedIsOldTestament = !suppressOldTestamentLordHelp
+    && !isEnglishIsaiah714
     && (verseRef ? isOldTestamentBook(verseRef) : isOldTestament);
   let safeText = escapeHtml(text);
 

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import handler, { buildDailyVerseJson, normalizeLanguage } from "../netlify/functions/daily-verse-json.mjs";
 import core from "../netlify/functions/_daily-verse-notification-core.js";
+import selector from "../js/daily-verse-selector.js";
 
 const dailyData = JSON.parse(readFileSync(new URL("../data/daily/daily-151-180.json", import.meta.url), "utf8"));
 
@@ -124,6 +125,98 @@ test("DV175 keeps the agreed Russian and English fields and exactly three relate
   assert.equal(verse.interpretation_ru, "Мы не вправе осуждать других, ведь единственный Судья — Господь Бог.");
   assert.equal(verse.interpretation_en, "We have no right to judge others, for the Lord God is the only Judge.");
   assert.equal(verse.related.length, 3);
+  assert.equal(new Set(dailyData.verses.map(item => item.day)).size, dailyData.verses.length);
+});
+
+test("annual Christmas verses are selected in Toronto across years without advancing the ordinary queue", async () => {
+  const rotation = JSON.parse(readFileSync(new URL("../data/daily/verse-rotation.json", import.meta.url), "utf8"));
+  const withoutChristmas = { ...rotation, annualInsertions: undefined };
+  const scenarios = [2026, 2027, 2028, 2029].flatMap(year => [
+    { dateKey: `${year}-12-23`, expectedDay: null },
+    { dateKey: `${year}-12-24`, expectedDay: 176 },
+    { dateKey: `${year}-12-25`, expectedDay: 177 },
+    { dateKey: `${year}-12-26`, expectedDay: null }
+  ]);
+
+  for (const { dateKey, expectedDay } of scenarios) {
+    const selection = core.getCurrentDailyVerse(new Date(`${dateKey}T17:00:00.000Z`));
+    assert.equal(selection.expectedDateKey, dateKey);
+    if (expectedDay) {
+      assert.equal(selection.day, expectedDay, `${dateKey} should select DV${expectedDay}`);
+      assert.equal(selection.verse.day, expectedDay);
+      assert.equal(selection.selectionSource, "annual-insertion");
+    } else {
+      assert.equal(selection.selectionSource, "rotation", `${dateKey} should continue the ordinary rotation`);
+      let pausedDaysBeforeDate = 0;
+      for (let year = 2026; year <= Number(dateKey.slice(0, 4)); year += 1) {
+        if (dateKey > `${year}-12-25`) pausedDaysBeforeDate += 2;
+      }
+      assert.equal(
+        selection.day,
+        selector.selectDailyVerse({
+          date: selector.addDaysToDateKey(dateKey, -pausedDaysBeforeDate),
+          rotationConfig: withoutChristmas
+        }).verseId,
+        `${dateKey} should retain its ordinary queue position`
+      );
+    }
+
+    for (const language of ["ru", "en"]) {
+      const RealDate = globalThis.Date;
+      const fixedTimestamp = new Date(`${dateKey}T17:00:00.000Z`).valueOf();
+      globalThis.Date = class FixedDate extends RealDate {
+        constructor(...args) { super(...(args.length ? args : [fixedTimestamp])); }
+        static now() { return fixedTimestamp; }
+      };
+      try {
+        const response = await handler(new Request(`https://bible-uat.netlify.app/.netlify/functions/daily-verse-json?lang=${language}`));
+        const payload = await response.json();
+        assert.equal(response.status, 200);
+        assert.equal(payload.date, dateKey);
+        assert.equal(payload.day, expectedDay || selection.day);
+        assert.equal(payload.language, language);
+        if (expectedDay) {
+          assert.equal(payload.reference, language === "ru" ? selection.verse.reference_ru : selection.verse.reference_en);
+          assert.equal(payload.text, language === "ru" ? selection.verse.text_ru : selection.verse.text_en);
+          assert.equal(payload.verseUrl, `https://bible-uat.netlify.app/${language === "ru" ? "ru/" : ""}?day=${expectedDay}`);
+        }
+      } finally {
+        globalThis.Date = RealDate;
+      }
+    }
+  }
+
+  assert.deepEqual(rotation.annualInsertions, { "12-24": 176, "12-25": 177 });
+  assert.equal(rotation.easterStartDate, "2027-03-28");
+  assert.equal(rotation.easterEndDate, "2027-05-16");
+  assert.equal(rotation.easterVerseId, 1);
+});
+
+test("DV176 and DV177 preserve the requested bilingual content and supporting passages", () => {
+  const byDay = new Map(dailyData.verses.map(verse => [verse.day, verse]));
+  const awaiting = byDay.get(176);
+  const birth = byDay.get(177);
+
+  assert.ok(awaiting);
+  assert.ok(birth);
+  assert.equal(awaiting.topic.ru, "Ожидание Спасителя");
+  assert.equal(awaiting.topic.en, "Awaiting the Savior");
+  assert.equal(awaiting.reference_ru, "Исаия 7:14");
+  assert.equal(awaiting.reference_en, "Isaiah 7:14");
+  assert.equal(awaiting.text_en, "Therefore the Lord himself will give you a sign. Behold, the virgin will conceive, and bear a son, and shall call his name Immanuel.");
+  assert.equal(awaiting.interpretation_ru, "Будем с верой и надеждой ждать исполнения Божьих обещаний.");
+  assert.equal(awaiting.interpretation_en, "Let us wait with faith and hope for the fulfillment of God’s promises.");
+  assert.deepEqual(awaiting.related.map(item => item.reference_en), ["Isaiah 9:6", "Micah 5:2"]);
+  assert.equal(awaiting.related[0].text_en, "For a child is born to us. A son is given to us; and the government will be on his shoulders. His name will be called Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace.");
+
+  assert.equal(birth.topic.ru, "Рождение Господа Бога Иисуса Христа");
+  assert.equal(birth.topic.en, "The Birth of Our Lord Jesus Christ");
+  assert.equal(birth.reference_ru, "Луки 2:11");
+  assert.equal(birth.reference_en, "Luke 2:11");
+  assert.equal(birth.text_en, "For there is born to you today, in David’s city, a Savior, who is Christ the Lord.");
+  assert.equal(birth.interpretation_ru, "Будем радоваться рождению нашего Спасителя и благодарить Бога за Его любовь и дар спасения.");
+  assert.equal(birth.interpretation_en, "Let us rejoice in the birth of our Savior and thank God for His love and the gift of salvation.");
+  assert.deepEqual(birth.related.map(item => item.reference_en), ["Luke 2:10", "Matthew 1:21"]);
   assert.equal(new Set(dailyData.verses.map(item => item.day)).size, dailyData.verses.length);
 });
 

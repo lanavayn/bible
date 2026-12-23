@@ -1118,6 +1118,92 @@
               }
             }
           ]
+        },
+        {
+          "id": "daily-2026-12-24",
+          "day": 176,
+          "topic": {
+            "ru": "Ожидание Спасителя",
+            "en": "Awaiting the Savior"
+          },
+          "reference_ru": "Исаия 7:14",
+          "reference_en": "Isaiah 7:14",
+          "text_ru": "Итак Сам Господь даст вам знамение: се, Дева во чреве приимет и родит Сына, и нарекут имя Ему: Еммануил.",
+          "text_en": "Therefore the Lord himself will give you a sign. Behold, the virgin will conceive, and bear a son, and shall call his name Immanuel.",
+          "verse_ref": {
+            "book": "isaiah",
+            "chapter": 7,
+            "verse": "14"
+          },
+          "interpretation_ru": "Будем с верой и надеждой ждать исполнения Божьих обещаний.",
+          "interpretation_en": "Let us wait with faith and hope for the fulfillment of God’s promises.",
+          "related": [
+            {
+              "reference_ru": "Исаия 9:6",
+              "reference_en": "Isaiah 9:6",
+              "text_ru": "Ибо младенец родился нам — Сын дан нам; владычество на раменах Его, и нарекут имя Ему: Чудный, Советник, Бог крепкий, Отец вечности, Князь мира.",
+              "text_en": "For a child is born to us. A son is given to us; and the government will be on his shoulders. His name will be called Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace.",
+              "verse_ref": {
+                "book": "isaiah",
+                "chapter": 9,
+                "verse": "6"
+              }
+            },
+            {
+              "reference_ru": "Михей 5:2",
+              "reference_en": "Micah 5:2",
+              "text_ru": "И ты, Вифлеем-Ефрафа, мал ли ты между тысячами Иудиными? из тебя произойдет Мне Тот, Который должен быть Владыкою в Израиле и Которого происхождение из начала, от дней вечных.",
+              "text_en": "But you, Bethlehem Ephrathah, being small among the clans of Judah, out of you one will come out to me who is to be ruler in Israel; whose goings out are from of old, from ancient times.",
+              "verse_ref": {
+                "book": "micah",
+                "chapter": 5,
+                "verse": "2"
+              }
+            }
+          ]
+        },
+        {
+          "id": "daily-2026-12-25",
+          "day": 177,
+          "topic": {
+            "ru": "Рождение Господа Бога Иисуса Христа",
+            "en": "The Birth of Our Lord Jesus Christ"
+          },
+          "reference_ru": "Луки 2:11",
+          "reference_en": "Luke 2:11",
+          "text_ru": "ибо ныне родился вам в городе Давидовом Спаситель, Который есть Христос Господь;",
+          "text_en": "For there is born to you today, in David’s city, a Savior, who is Christ the Lord.",
+          "verse_ref": {
+            "book": "luke",
+            "chapter": 2,
+            "verse": "11"
+          },
+          "interpretation_ru": "Будем радоваться рождению нашего Спасителя и благодарить Бога за Его любовь и дар спасения.",
+          "interpretation_en": "Let us rejoice in the birth of our Savior and thank God for His love and the gift of salvation.",
+          "related": [
+            {
+              "reference_ru": "Луки 2:10",
+              "reference_en": "Luke 2:10",
+              "text_ru": "И сказал им Ангел: не бойтесь; я возвещаю вам великую радость, которая будет всем людям:",
+              "text_en": "The angel said to them, “Don’t be afraid, for behold, I bring you good news of great joy which will be to all the people.”",
+              "verse_ref": {
+                "book": "luke",
+                "chapter": 2,
+                "verse": "10"
+              }
+            },
+            {
+              "reference_ru": "Матфея 1:21",
+              "reference_en": "Matthew 1:21",
+              "text_ru": "Родит же Сына, и наречешь Ему имя Иисус, ибо Он спасет людей Своих от грехов их.",
+              "text_en": "She shall give birth to a son. You shall name him Jesus, for it is he who shall save his people from their sins.”",
+              "verse_ref": {
+                "book": "matthew",
+                "chapter": 1,
+                "verse": "21"
+              }
+            }
+          ]
         }
     ]
   }

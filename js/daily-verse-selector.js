@@ -143,6 +143,9 @@
     const insertions = rotationConfig?.insertions && typeof rotationConfig.insertions === "object"
       ? rotationConfig.insertions
       : {};
+    const annualInsertions = rotationConfig?.annualInsertions && typeof rotationConfig.annualInsertions === "object"
+      ? rotationConfig.annualInsertions
+      : {};
     const invalidSlots = slots
       .map((contentId, index) => ({ contentId, index }))
       .filter(({ contentId }) => !Number.isInteger(contentId) || contentId <= 0);
@@ -150,6 +153,13 @@
       .filter(([dateKey, contentId]) => !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)
         || !Number.isInteger(contentId)
         || contentId <= 0);
+    const invalidAnnualInsertions = Object.entries(annualInsertions)
+      .filter(([monthDay, contentId]) => {
+        if (!/^\d{2}-\d{2}$/.test(monthDay) || !Number.isInteger(contentId) || contentId <= 0) return true;
+        const [month, day] = monthDay.split("-").map(Number);
+        const check = new Date(Date.UTC(2000, month - 1, day));
+        return check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day;
+      });
     const easterStartDate = String(rotationConfig?.easterStartDate || "");
     const easterEndDate = String(rotationConfig?.easterEndDate || "");
     const easterVerseId = Number(rotationConfig?.easterVerseId);
@@ -159,6 +169,7 @@
         && slots.length > 0
         && !invalidSlots.length
         && !invalidInsertions.length
+        && !invalidAnnualInsertions.length
         && /^\d{4}-\d{2}-\d{2}$/.test(easterStartDate)
         && /^\d{4}-\d{2}-\d{2}$/.test(easterEndDate)
         && Number.isInteger(easterVerseId)
@@ -166,8 +177,10 @@
         && dateKeyToUtc(easterEndDate) >= dateKeyToUtc(easterStartDate),
       positionCount: slots.length,
       insertions,
+      annualInsertions,
       invalidSlots,
-      invalidInsertions
+      invalidInsertions,
+      invalidAnnualInsertions
     };
   }
 
@@ -226,6 +239,21 @@
             dateKey,
             contentId: insertedContentId,
             source: "insertion",
+            slotId: null,
+            rotationSlotIndex: ordinarySlotIndex,
+            skipReason: null
+          };
+        }
+        continue;
+      }
+
+      const annualContentId = validation.annualInsertions[cursorDateKey.slice(5)];
+      if (Number.isInteger(annualContentId) && annualContentId > 0) {
+        if (cursorDateKey === dateKey) {
+          return {
+            dateKey,
+            contentId: annualContentId,
+            source: "annual-insertion",
             slotId: null,
             rotationSlotIndex: ordinarySlotIndex,
             skipReason: null
